@@ -154,7 +154,7 @@ def test_report_contains_no_faq_text(make_xlsx, snap):
 def test_cli_wrapper_script_end_to_end(make_xlsx, good_rows, tmp_path):
     root = Path(__file__).resolve().parents[2]
     source, out = make_xlsx(good_rows), tmp_path / "s.json"
-    base = [sys.executable, "-I", str(root / "scripts" / "ingest_faq.py"), "--source", str(source), "--snapshot", str(out)]
+    base = [sys.executable, "-I", str(root / "scripts" / "ingest_faq.py"), "--source", str(source), "--snapshot", str(out), "--skip-index"]
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     check = subprocess.run(base + ["--check"], capture_output=True, text=True, env=env)
     assert check.returncode == 0 and "SUCCESS" in check.stdout and not out.exists()
@@ -162,5 +162,5 @@ def test_cli_wrapper_script_end_to_end(make_xlsx, good_rows, tmp_path):
     assert run.returncode == 0 and "written" in run.stdout and out.exists()
     bad = tmp_path / "bad.xlsx"
     bad.write_text("nope")
-    fail = subprocess.run(base[:-4] + ["--source", str(bad), "--snapshot", str(out)], capture_output=True, text=True, env=env)
+    fail = subprocess.run(base[:3] + ["--source", str(bad), "--snapshot", str(out), "--skip-index"], capture_output=True, text=True, env=env)
     assert fail.returncode == 1 and "FAILED" in fail.stdout and "untouched" in fail.stdout

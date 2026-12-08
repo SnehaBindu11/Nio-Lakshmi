@@ -1093,7 +1093,7 @@ Update this section after every approved phase.
 | 0 | Environment and project review | COMPLETED — VERIFIED (2026-12-08; evidence in docs/ENVIRONMENT.md; awaiting owner approval to start Phase 1) |
 | 1 | Project foundation | COMPLETED — VERIFIED (2026-12-08; see README and Phase 1 report; awaiting owner approval to start Phase 2) |
 | 2 | Excel ingestion | COMPLETED — VERIFIED (2026-12-08; 48 backend tests pass; real FAQ validated read-only: 80/80 valid; awaiting owner approval to start Phase 3) |
-| 3 | MiniLM and ChromaDB | NOT STARTED |
+| 3 | MiniLM and ChromaDB | COMPLETED — VERIFIED (2026-12-08; 98 backend tests pass incl. real MiniLM; real FAQ checked read-only in scratch dirs; awaiting owner approval to start Phase 4) |
 | 4 | BM25 and RRF | NOT STARTED |
 | 5 | Gemini Flash-Lite | NOT STARTED |
 | 6 | Gemini Flash answer generation | NOT STARTED |

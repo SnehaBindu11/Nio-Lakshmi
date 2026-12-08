@@ -1,13 +1,13 @@
-"""Command-line entry point for FAQ ingestion.
+"""Command-line entry point for FAQ ingestion and re-indexing.
 
-Run through scripts/ingest_faq.py. Exit code 0 = success, 1 = validation failed.
+Run through scripts/ingest_faq.py. Exit code 0 = success, 1 = validation or indexing failed.
 Prints counts, row numbers and FAQIDs only, never FAQ question/answer text.
 """
 import argparse
 import sys
 from pathlib import Path
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.ingestion.service import IngestionReport, run_ingestion
 
 
@@ -40,17 +40,47 @@ def _print_report(report: IngestionReport) -> None:
         print(f"  [{issue.severity.value.upper()}] {where}: {issue.message}")
 
 
-def main(argv: list[str] | None = None) -> int:
-    settings = get_settings()
+def _update_index(settings: Settings, force: bool) -> bool:
+    """Build/refresh the retrieval index from the validated snapshot. Returns True on success."""
+    # Imported here so validation-only runs do not pay the cost of loading torch.
+    from app.ingestion.snapshot import load_snapshot
+    from app.retrieval import EmbeddingModel, FAQVectorStore, RetrievalError, ensure_index
+
+    snapshot = load_snapshot(settings.faq_snapshot)
+    if snapshot is None:
+        print("  Index:                NOT built: no validated snapshot exists.")
+        return False
+    try:
+        embedder = EmbeddingModel(settings.embedding_model_name, settings.embedding_model_revision)
+        store = FAQVectorStore(settings.chroma_directory, settings.chroma_collection_name)
+        outcome = ensure_index(snapshot.records, store, embedder, force=force)
+    except RetrievalError as exc:
+        print(f"  Index:                FAILED: {exc}. The previous index (if any) is untouched.")
+        return False
+    info = outcome.info
+    verb = "rebuilt" if outcome.action == "built" else "already up to date"
+    print(f"  Index:                {verb}: {info.record_count} FAQs, model {info.embedding_model}@{info.embedding_revision[:8]}, "
+          f"{info.dimension}-dim, {info.space}, at {settings.chroma_directory}")
+    return True
+
+
+def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
+    settings = settings or get_settings()
     parser = argparse.ArgumentParser(description="Validate the FAQ Excel file and update the validated FAQ snapshot.")
     parser.add_argument("--source", type=Path, default=settings.faq_file, help="Excel FAQ file (default: FAQ_FILE_PATH)")
     parser.add_argument("--snapshot", type=Path, default=settings.faq_snapshot, help="Snapshot output (default: FAQ_SNAPSHOT_PATH)")
-    parser.add_argument("--check", action="store_true", help="Validate only; write nothing")
+    parser.add_argument("--check", action="store_true", help="Validate only; write nothing (snapshot and index untouched)")
+    parser.add_argument("--skip-index", action="store_true", help="Update the snapshot but do not build the retrieval index")
+    parser.add_argument("--force-reindex", action="store_true", help="Rebuild the retrieval index even if it is up to date")
     args = parser.parse_args(argv)
 
     report = run_ingestion(args.source, args.snapshot, dry_run=args.check)
     _print_report(report)
-    return 0 if report.ok else 1
+    if not report.ok:
+        return 1
+    if args.check or args.skip_index:
+        return 0
+    return 0 if _update_index(settings, force=args.force_reindex) else 1
 
 
 if __name__ == "__main__":

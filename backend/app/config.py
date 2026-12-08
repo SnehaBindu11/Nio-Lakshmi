@@ -6,6 +6,7 @@ Secrets must never be returned by any API endpoint or written to logs.
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -24,6 +25,15 @@ class Settings(BaseSettings):
     faq_file_path: str = "../data/FAQ.xlsx"
     faq_snapshot_path: str = "../data/faq_snapshot.json"
 
+    # Phase 3. The revision pins the exact MiniLM files (commit hash on Hugging Face) for reproducibility.
+    embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_model_revision: str = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    chroma_persist_directory: str = "./chroma_db"
+    # ChromaDB rule: 3-512 characters from [a-zA-Z0-9._-], starting and ending with a letter or digit.
+    # The "__building"/"__previous" suffixes used during re-indexing must also stay valid, so keep it under 480.
+    chroma_collection_name: str = Field(default="faq", pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]{1,478}[a-zA-Z0-9]$")
+    retrieval_top_k: int = Field(default=10, ge=1, le=100)
+
     @staticmethod
     def _resolve(value: str) -> Path:
         path = Path(value).expanduser()
@@ -36,6 +46,10 @@ class Settings(BaseSettings):
     @property
     def faq_snapshot(self) -> Path:
         return self._resolve(self.faq_snapshot_path)
+
+    @property
+    def chroma_directory(self) -> Path:
+        return self._resolve(self.chroma_persist_directory)
 
 
 @lru_cache

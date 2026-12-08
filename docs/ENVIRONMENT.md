@@ -34,6 +34,9 @@ huggingface.co: 200 and the MiniLM config.json downloads (200). ai.google.dev: r
 1. **huggingface.co is blocked.** all-MiniLM-L6-v2 weights cannot be downloaded (needed in Phase 3). Fix: allow huggingface.co (and its CDN hosts, e.g. cdn-lfs.huggingface.co / cas-bridge.xethub.hf.co — exact hosts to be confirmed on first download) in the environment network settings, or supply the model files manually. No substitute model will be used.
 2. **ai.google.dev is blocked.** Needed to verify Gemini model identifiers and SDK signatures from official documentation (Phases 5 and 6). Fix: allow ai.google.dev (and possibly cloud.google.com / googleapis docs hosts).
 
+## Phase 3 network and install record (2026-12-08)
+All reachable once the owner allowed them: huggingface.co, us.aws.cdn.hf.co (model weights), download.pytorch.org (CPU index), download-r2.pytorch.org (the CPU torch wheel file, found only by testing: the index links to it), PyPI. Installed in backend/.venv: torch 2.15.0+cpu (no CUDA/NVIDIA packages; `pip check` clean), sentence-transformers 6.3.0, chromadb 1.5.9. Venv size about 1.5 GB.
+
 ## Inputs received
 - FAQ Excel: stored at data/FAQ.xlsx (gitignored). Sheet "Sheet1"; headers exactly FAQID, Query, Answer; 80 data rows (FAQ001–FAQ080); no blank cells, no duplicate IDs, no extra columns, no padded whitespace. Ingestion validation will be formally tested in Phase 2.
 - Gemini API key: stored in backend/.env (gitignored, mode 600). Not yet tested against the API. The model identifiers have NOT been chosen.
