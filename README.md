@@ -75,6 +75,7 @@ Limits: `.xls` and CSV are not supported; formulas without a saved value are rea
 - Python deps pinned in `backend/requirements.txt` (runtime) and `requirements-dev.txt` (tests: pytest, httpx). Frontend deps pinned exactly in `frontend/package.json`.
 - Phase 2 added `pandas` 3.1.2 and `openpyxl` 3.1.5 (both on the agreed stack) and their pinned dependencies (numpy, et_xmlfile, python-dateutil, tzdata). Test tooling is limited to pytest and httpx so far.
 - Phase 3 added `torch` 2.15.0+cpu (CPU-only build from `https://download.pytorch.org/whl/cpu`; the PyPI Linux wheel is the multi-GB CUDA build), `sentence-transformers` 6.3.0 and `chromadb` 1.5.9, with all transitive dependencies pinned in `backend/requirements.txt` (verified to resolve in a fresh virtual environment). ChromaDB brings onnxruntime, grpcio, opentelemetry and kubernetes client libraries as hard dependencies; none runs as a separate service.
+- Phase 5 (pre-implementation) added `google-genai` 3.8.0 (owner-approved; official SDK; brings `httpx2`, `google-auth`, `requests`, `tenacity`, `websockets`). Gemini model and API verification: `docs/GEMINI_VERIFICATION.md`.
 - Phase 4 added `rank-bm25` 0.2.2 (pure Python, no further dependencies) and a shared atomic-write helper (`app/fsutil.py`).
 - Phase 2 design choice: a validated JSON snapshot (`data/faq_snapshot.json`) is the protected last-known-good FAQ copy that Phase 3 will build the index from.
 
@@ -82,7 +83,7 @@ Limits: `.xls` and CSV are not supported; formulas without a saved value are rea
 Everything in `data/` (FAQ.xlsx, the snapshot) and every real `.env` file are git-ignored and must stay out of version control.
 
 ## Known limitations / open items
-- Network hosts needed: `huggingface.co` + `*.hf.co` (model download), `download.pytorch.org` + `download-r2.pytorch.org` (CPU torch), `ai.google.dev` (Gemini docs, Phases 5-6). All verified reachable on 2026-12-08.
+- Network hosts needed: `huggingface.co` + `*.hf.co` (model download), `download.pytorch.org` + `download-r2.pytorch.org` (CPU torch), `ai.google.dev` redirecting to `aistudio.google.com` (Gemini docs), `generativelanguage.googleapis.com` (Gemini API). All verified reachable on 2026-12-08.
 - Tests load the real MiniLM model (about 6 s once per run) and need it cached or downloadable.
 - FastAPI serves `/docs` by default; decide in Phase 8 whether to disable it in production.
 - Starlette's test client warns it prefers `httpx2`; not adopted (would be a new dependency).
