@@ -114,3 +114,19 @@ def test_when_the_20s_style_deadline_hits_the_api_returns_a_friendly_504_quickly
 def test_normal_routes_are_unaffected():
     assert app_with_routes().get("/_t/fine").json() == {"ok": True}
     assert TestClient(create_app()).get("/health").status_code == 200
+
+
+def test_phase6_errors_map_to_friendly_responses():
+    from app.answering import InvalidAnswerError, PaidTierNotConfirmedError
+
+    status, body, _ = to_error_response(InvalidAnswerError("ungrounded_number"))
+    assert (status, body.error_code, body.retryable) == (502, "ai_invalid_response", True)
+    status, body, _ = to_error_response(PaidTierNotConfirmedError("GEMINI_PAID_TIER_CONFIRMED details"))
+    assert (status, body.error_code, body.retryable) == (503, "ai_unavailable", False)
+    assert "GEMINI_PAID" not in body.model_dump_json() and "paid" not in body.message.lower()
+
+
+def test_quota_exhaustion_is_reported_as_unavailable_not_as_a_ten_second_busy_signal():
+    status, body, headers = to_error_response(LLMProviderError("quota", "x", http_status=429, provider_message="limit: 20 requests per day"))
+    assert (status, body.error_code, body.retryable) == (503, "ai_unavailable", False)
+    assert "Retry-After" not in headers and "20" not in body.message and "quota" not in body.message.lower()

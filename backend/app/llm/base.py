@@ -28,7 +28,7 @@ class LLMProviderError(LLMError):
 
     def __init__(self, kind: str, message: str, http_status: int | None = None, provider_message: str = "") -> None:
         super().__init__(message)
-        self.kind = kind  # rate_limit | auth | bad_request | not_found | server | connection | unknown
+        self.kind = kind  # rate_limit | quota | auth | bad_request | not_found | server | connection | unknown
         self.http_status = http_status
         self.provider_message = provider_message
 

@@ -204,3 +204,21 @@ def test_deadline_settings_defaults_and_validation():
     for bad in (0, -1):
         with pytest.raises(ValidationError):
             Settings(gemini_deadline_seconds=bad)
+
+
+# ---------------- daily quota (found live: 20 requests/day on the free tier for gemini-3.8-flash) ----------------
+async def test_daily_quota_is_not_confused_with_a_momentary_rate_limit(fake_gemini, caplog):
+    fake_gemini.mode = "status:429"
+    fake_gemini.error_message = "Rate limit exceeded for model x (limit: 20 requests per day on Free Tier). Please retry in 22h40m52s."
+    caplog.set_level(logging.WARNING, logger="nio.llm")
+    with pytest.raises(LLMProviderError) as e:
+        await client(fake_gemini).generate(REQ)
+    assert e.value.kind == "quota" and not e.value.retryable and e.value.http_status == 429
+    assert any(r.levelno >= logging.ERROR for r in caplog.records)          # operators must notice this one
+
+
+async def test_plain_429_stays_a_retryable_rate_limit(fake_gemini):
+    fake_gemini.mode, fake_gemini.error_message = "status:429", "Too many requests, slow down."
+    with pytest.raises(LLMProviderError) as e:
+        await client(fake_gemini).generate(REQ)
+    assert e.value.kind == "rate_limit" and e.value.retryable

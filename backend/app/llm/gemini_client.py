@@ -9,6 +9,7 @@ Verified against the installed SDK and the official docs on 2026-12-08 (docs/GEM
 """
 import asyncio
 import logging
+import re
 import time
 
 from google import genai
@@ -95,7 +96,9 @@ class GeminiInteractionsClient:
     def _status_error(self, model: str, exc: sdk_errors.APIStatusError) -> LLMProviderError:
         status = getattr(exc, "status_code", None)
         text = self._scrub(str(exc))
-        if status == 429:
+        if status == 429 and re.search(r"per day|daily|quota", text, re.IGNORECASE):
+            kind = "quota"  # e.g. "limit: 20 requests per day on Free Tier": retrying in seconds cannot help
+        elif status == 429:
             kind = "rate_limit"
         elif status in (401, 403) or (status == 400 and "api key" in text.lower()):
             kind = "auth"  # Gemini reports an invalid key as HTTP 400 "API key not valid"
@@ -107,7 +110,7 @@ class GeminiInteractionsClient:
             kind = "server"
         else:
             kind = "unknown"
-        log.warning("gemini status error model=%s status=%s kind=%s", model, status, kind)
+        (log.error if kind == "quota" else log.warning)("gemini status error model=%s status=%s kind=%s", model, status, kind)
         return LLMProviderError(kind, f"The AI provider rejected the request ({kind}, HTTP {status}).", http_status=status, provider_message=text)
 
     def _parse(self, request: LLMRequest, interaction, elapsed: float) -> LLMResponse:

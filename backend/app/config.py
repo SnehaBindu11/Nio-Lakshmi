@@ -55,6 +55,14 @@ class Settings(BaseSettings):
     # (verified), so the policy is set explicitly.
     gemini_max_attempts: int = Field(default=2, ge=1, le=4)
     gemini_normalizer_thinking_level: Literal["minimal", "low", "medium", "high"] = "minimal"
+    # gemini-3.8-flash supports low/medium/high (default medium) and does NOT support "minimal". Thinking tokens are billed as output.
+    gemini_answer_thinking_level: Literal["low", "medium", "high"] = "low"
+    # Fail-closed privacy switch: real FAQ content is sent to Gemini (answer step) ONLY when the owner has confirmed
+    # that the API key is on a paid tier (free-tier content may be used by Google to improve its products).
+    gemini_paid_tier_confirmed: bool = False
+    answer_max_evidence: int = Field(default=5, ge=1, le=10)
+    fallback_messages_path: str = ""    # optional JSON overriding the default fallback/conflict texts
+
     # Spec section 11 values (MAX_MESSAGE_LENGTH is a provisional default awaiting owner confirmation).
     max_message_length: int = Field(default=1000, ge=1, le=10000)
     max_conversation_turns: int = Field(default=10, ge=1, le=50)
@@ -87,6 +95,10 @@ class Settings(BaseSettings):
     @property
     def faq_snapshot(self) -> Path:
         return self._resolve(self.faq_snapshot_path)
+
+    @property
+    def fallback_messages_file(self) -> Path | None:
+        return self._resolve(self.fallback_messages_path) if self.fallback_messages_path.strip() else None
 
     @property
     def bm25_index_file(self) -> Path:

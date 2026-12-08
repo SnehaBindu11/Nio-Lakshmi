@@ -18,10 +18,13 @@ class OutputProblem(ValueError):
     """The model output violates a rule. The message is safe to log (it contains no user text)."""
 
 
-def _numbers(text: str) -> set[str]:
+def extract_numbers(text: str) -> set[str]:
     """Numbers in text with thousands separators removed ('1,50,000' -> '150000'), any digit script."""
     text = _ORDINAL_NUMBER.sub(" ", ascii_digits(text))  # '2nd' is a reference, not data to preserve
     return {m.replace(",", "") for m in _NUMBER.findall(text)}
+
+
+_numbers = extract_numbers  # backwards-compatible alias
 
 
 def _model_codes(text: str) -> set[str]:
@@ -42,8 +45,8 @@ def validate_output(output: ModelOutput, message: str) -> None:
     if output.needs_clarification and not output.clarification_question.strip():
         raise OutputProblem("needs_clarification is true but no clarification question was given")
 
-    wanted_numbers = _numbers(message)
-    missing_numbers = wanted_numbers - _numbers(normalized)
+    wanted_numbers = extract_numbers(message)
+    missing_numbers = wanted_numbers - extract_numbers(normalized)
     if missing_numbers:
         raise OutputProblem(f"{len(missing_numbers)} number(s) from the user message are missing in normalized_query")
 
