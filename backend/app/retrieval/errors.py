@@ -12,3 +12,7 @@ class IndexNotReadyError(RetrievalError):
 
 class IndexBuildError(RetrievalError):
     """Building or verifying a new index failed; the previous index was left in place."""
+
+
+class InconsistentResultsError(RetrievalError):
+    """Two retrieval lists disagree about the content of the same FAQID (indexes built from different data)."""

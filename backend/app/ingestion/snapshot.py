@@ -5,12 +5,11 @@ and only after a fully successful validation, so a failed ingestion can never
 replace or truncate the previous good snapshot.
 """
 import json
-import os
-import tempfile
 from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
+from app.fsutil import atomic_write_text
 from app.ingestion.models import FAQRecord
 
 SCHEMA_VERSION = 1
@@ -54,21 +53,8 @@ def load_snapshot(path: Path) -> Snapshot | None:
 
 
 def write_snapshot(path: Path, snapshot: Snapshot) -> None:
-    """Atomically write the snapshot (temp file in the same directory, fsync, os.replace)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(snapshot.model_dump(mode="json"), ensure_ascii=False, indent=2)
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_name, path)
-    except BaseException:
-        # Clean up the temp file, then re-raise: the original error must not be hidden.
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
+    """Atomically write the snapshot (see app.fsutil.atomic_write_text)."""
+    atomic_write_text(path, json.dumps(snapshot.model_dump(mode="json"), ensure_ascii=False, indent=2))
 
 
 def diff_records(old: list[FAQRecord], new: list[FAQRecord]) -> SnapshotDiff:

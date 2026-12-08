@@ -14,6 +14,7 @@ venv/
 # Node
 node_modules/
 dist/
-# Generated retrieval index
+# Generated retrieval indexes (contain FAQ text)
 chroma_db/
+bm25_index*.json
 *.tsbuildinfo

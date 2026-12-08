@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from app.ingestion import run_ingestion
-from app.ingestion import snapshot as snapshot_module
+from app import fsutil
 from app.ingestion.snapshot import SnapshotError, load_snapshot
 
 
@@ -139,7 +139,7 @@ def test_write_failure_keeps_old_snapshot_and_cleans_temp(make_xlsx, good_rows, 
     def boom(*args, **kwargs):
         raise OSError("disk full (simulated)")
 
-    monkeypatch.setattr(snapshot_module.os, "replace", boom)
+    monkeypatch.setattr(fsutil.os, "replace", boom)
     with pytest.raises(OSError):  # the failure is surfaced, not hidden
         run_ingestion(make_xlsx([["T1", "q?", "changed"]], name="v2.xlsx"), snap)
     assert snap.read_bytes() == before

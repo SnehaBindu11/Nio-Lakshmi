@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     # The "__building"/"__previous" suffixes used during re-indexing must also stay valid, so keep it under 480.
     chroma_collection_name: str = Field(default="faq", pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]{1,478}[a-zA-Z0-9]$")
     retrieval_top_k: int = Field(default=10, ge=1, le=100)
+    # Phase 4
+    rrf_k: int = Field(default=60, ge=1)
+    bm25_index_path: str = "./bm25_index.json"
 
     @staticmethod
     def _resolve(value: str) -> Path:
@@ -46,6 +49,10 @@ class Settings(BaseSettings):
     @property
     def faq_snapshot(self) -> Path:
         return self._resolve(self.faq_snapshot_path)
+
+    @property
+    def bm25_index_file(self) -> Path:
+        return self._resolve(self.bm25_index_path)
 
     @property
     def chroma_directory(self) -> Path:

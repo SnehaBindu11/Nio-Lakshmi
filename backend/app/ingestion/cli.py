@@ -44,7 +44,7 @@ def _update_index(settings: Settings, force: bool) -> bool:
     """Build/refresh the retrieval index from the validated snapshot. Returns True on success."""
     # Imported here so validation-only runs do not pay the cost of loading torch.
     from app.ingestion.snapshot import load_snapshot
-    from app.retrieval import EmbeddingModel, FAQVectorStore, RetrievalError, ensure_index
+    from app.retrieval import EmbeddingModel, FAQVectorStore, RetrievalError, ensure_indexes
 
     snapshot = load_snapshot(settings.faq_snapshot)
     if snapshot is None:
@@ -53,14 +53,17 @@ def _update_index(settings: Settings, force: bool) -> bool:
     try:
         embedder = EmbeddingModel(settings.embedding_model_name, settings.embedding_model_revision)
         store = FAQVectorStore(settings.chroma_directory, settings.chroma_collection_name)
-        outcome = ensure_index(snapshot.records, store, embedder, force=force)
+        outcome = ensure_indexes(snapshot.records, store, embedder, settings.bm25_index_file, force=force)
     except RetrievalError as exc:
         print(f"  Index:                FAILED: {exc}. The previous index (if any) is untouched.")
         return False
-    info = outcome.info
-    verb = "rebuilt" if outcome.action == "built" else "already up to date"
-    print(f"  Index:                {verb}: {info.record_count} FAQs, model {info.embedding_model}@{info.embedding_revision[:8]}, "
+    info = outcome.chroma.info
+    verb = "rebuilt" if outcome.chroma.action == "built" else "already up to date"
+    print(f"  Semantic index:       {verb}: {info.record_count} FAQs, model {info.embedding_model}@{info.embedding_revision[:8]}, "
           f"{info.dimension}-dim, {info.space}, at {settings.chroma_directory}")
+    bm = outcome.bm25
+    verb = "rebuilt" if bm.action == "built" else "already up to date"
+    print(f"  Keyword (BM25) index: {verb}: {bm.info.document_count} FAQs, tokenizer {bm.info.tokenizer}, at {settings.bm25_index_file}")
     return True
 
 

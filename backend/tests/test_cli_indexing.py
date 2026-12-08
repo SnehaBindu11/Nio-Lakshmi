@@ -15,6 +15,7 @@ def cfg(tmp_path, make_xlsx, good_rows):
         faq_snapshot_path=str(tmp_path / "data" / "snap.json"),
         chroma_persist_directory=str(tmp_path / "chroma"),
         chroma_collection_name="cli_test",
+        bm25_index_path=str(tmp_path / "bm25.json"),
     )
     return settings, source
 
@@ -102,3 +103,29 @@ def test_output_never_prints_faq_text(cfg, capsys):
     s, _ = cfg
     run(s)
     assert "Synthetic answer" not in capsys.readouterr().out
+
+
+def test_ingest_builds_the_keyword_index_too(cfg, capsys):
+    s, _ = cfg
+    assert run(s) == 0
+    out = capsys.readouterr().out
+    assert "Keyword (BM25) index: rebuilt: 3 FAQs" in out
+    assert s.bm25_index_file.exists()
+    assert run(s) == 0
+    assert "Keyword (BM25) index: already up to date" in capsys.readouterr().out
+
+
+def test_check_and_skip_index_do_not_create_the_keyword_index(cfg):
+    s, _ = cfg
+    run(s, "--check")
+    run(s, "--skip-index")
+    assert not s.bm25_index_file.exists()
+
+
+def test_invalid_excel_leaves_keyword_index_untouched(cfg, make_xlsx):
+    s, _ = cfg
+    run(s)
+    before = s.bm25_index_file.read_bytes()
+    make_xlsx([["T1", "q?", None]], name="faq.xlsx")
+    assert run(s) == 1
+    assert s.bm25_index_file.read_bytes() == before
