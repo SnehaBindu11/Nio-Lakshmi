@@ -1,0 +1,19 @@
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+# Company FAQ data: excluded until the owner decides it may be committed
+data/*.xlsx
+data/*.xls
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+# Node
+node_modules/
+dist/
+# Generated retrieval index
+chroma_db/
+*.tsbuildinfo
