@@ -3,13 +3,19 @@
 Settings for later phases (Gemini, retrieval, sessions, CORS) are added in the phase that uses them.
 Secrets must never be returned by any API endpoint or written to logs.
 """
+import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+# Per the official deprecations page (2026-12-08) these ids are not served as named: the provider re-routes
+# them to another model automatically. Using one would be a silent model switch.
+SILENTLY_ROUTED_MODELS = frozenset({"gemini-2.5-flash", "gemini-2.5-pro", "gemini-3.5-flash", "gemini-3.7-flash", "gemini-4-argon"})
 
 
 class Settings(BaseSettings):
@@ -36,6 +42,38 @@ class Settings(BaseSettings):
     # Phase 4
     rrf_k: int = Field(default=60, ge=1)
     bm25_index_path: str = "./bm25_index.json"
+
+    # Phase 5 (Gemini). The key is a SecretStr so it never appears in repr(), logs or error messages.
+    gemini_api_key: SecretStr | None = None
+    # Model ids are intentionally configuration, never hardcoded. Approved 2026-12-08 (docs/GEMINI_VERIFICATION.md):
+    # gemini-3.5-flash-lite (query understanding) and gemini-3.8-flash (answers).
+    gemini_normalizer_model: str = ""
+    gemini_answer_model: str = ""
+    gemini_timeout_seconds: float = Field(default=10.0, gt=0, le=120)   # per HTTP phase of one attempt
+    gemini_deadline_seconds: float = Field(default=20.0, gt=0, le=300)  # hard limit for one whole call incl. retries
+    # Total attempts per call, same model only. 1 = no retry. The SDK's own default is 5 requests over ~7 s
+    # (verified), so the policy is set explicitly.
+    gemini_max_attempts: int = Field(default=2, ge=1, le=4)
+    gemini_normalizer_thinking_level: Literal["minimal", "low", "medium", "high"] = "minimal"
+    # Spec section 11 values (MAX_MESSAGE_LENGTH is a provisional default awaiting owner confirmation).
+    max_message_length: int = Field(default=1000, ge=1, le=10000)
+    max_conversation_turns: int = Field(default=10, ge=1, le=50)
+
+    @field_validator("gemini_normalizer_model", "gemini_answer_model")
+    @classmethod
+    def _model_id_is_safe(cls, value: str) -> str:
+        """Accept empty (not configured) or a plausible id that is not known to be silently re-routed."""
+        value = value.strip()
+        if not value:
+            return value
+        if not re.fullmatch(r"gemini-[a-z0-9][a-z0-9.\-]*", value):
+            raise ValueError(f"'{value}' is not a valid Gemini model identifier.")
+        if value in SILENTLY_ROUTED_MODELS:
+            raise ValueError(
+                f"'{value}' is deprecated or withdrawn and the provider silently routes it to a different model. "
+                "Choose an explicit supported model (see docs/GEMINI_VERIFICATION.md)."
+            )
+        return value
 
     @staticmethod
     def _resolve(value: str) -> Path:

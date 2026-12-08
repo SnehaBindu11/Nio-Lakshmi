@@ -1,6 +1,6 @@
 # Gemini API verification record (Phase 5 pre-implementation checks)
 
-Verified: **2026-12-08**. Status: **model and API choice PENDING OWNER APPROVAL** (nothing below is configured yet; model identifiers in `.env.example` stay blank until approved).
+Verified: **2026-12-08**. Status: **models and API APPROVED by the owner 2026-12-08**: `gemini-3.5-flash-lite` (query understanding), `gemini-3.8-flash` (answers, Phase 6), Interactions API behind one wrapper module (`backend/app/llm/gemini_client.py`).
 
 ## Sources read (official, fetched 2026-12-08)
 `ai.google.dev` now redirects to `aistudio.google.com/docs`. Pages read: `/docs/models`, `/docs/deprecations`, `/docs/pricing`, `/docs/models/gemini-3.5-flash-lite`, `/docs/models/gemini-3.8-flash`, `/docs/whats-new-gemini-3.6` (Flash-Lite 3.5 migration), `/docs/whats-new-gemini-3.8`, `/docs/get-started.md`, `/docs/structured-output.md`, `/docs/thinking.md`, `/llms.txt`. Re-verify before any change: these pages change often.
@@ -42,3 +42,24 @@ Direct dependencies: anyio, google-auth[requests], httpx2, pydantic, requests, t
 ## One live call (2026-12-08)
 Model `gemini-3.5-flash-lite`, Interactions API, `store=False`, `thinking_level=minimal`, JSON schema response, with the neutral example question from the specification. Result: status `completed`; the model reported by the API equals the model requested (no re-routing); 48 input / 55 output / 0 thinking tokens; the output validated against the Pydantic schema; the original query was returned verbatim; language detected as "Hinglish"; the normalized query was "What products do you have available?". A single call is not evidence of reliability: quality is measured in Phase 5 testing. An earlier `models.list` call confirmed the key is valid and lists 28 models.
 Not yet verified: `gemini-3.8-flash` generation (Phase 6, after approval).
+
+
+## Findings from Phase 5 implementation and live testing (2026-12-08)
+**SDK behaviour verified by experiment (local test server, no API calls):**
+- The Interactions API raises its own error classes (module `google.genai._gaos.lib.compat_errors`: `APITimeoutError`, `APIStatusError` and subclasses `NotFoundError`/`BadRequestError`/`RateLimitError`/`InternalServerError`, `APIConnectionError`). They are NOT `google.genai.errors.APIError`. Only the wrapper imports them; the SDK version is pinned for that reason.
+- **Default retries are on**: an unconfigured call made **5 HTTP requests over 7.2 s** against a failing server (retries on 408/409/429/5xx). The wrapper sets the policy explicitly (`GEMINI_MAX_ATTEMPTS`, default 2 = one retry, same model only; verified: attempts=1 -> 1 request, attempts=2 -> 2 requests on 503/429, 400 never retried).
+- **`timeout` does not bound the total wait.** It limits HTTP phases per attempt. A live run measured a single call lasting 53.5 s with a 15 s timeout. The wrapper therefore adds a hard overall deadline (`GEMINI_DEADLINE_SECONDS`, default 20 s) around the whole call; tested, and removing it fails a test.
+- An invalid API key is reported by Gemini as **HTTP 400** ("API key not valid"), an unknown model as **404**. Classified as `auth` and `not_found`.
+
+**Silent re-routing:** the deprecations page says `gemini-2.5-flash`, `gemini-3.5-flash` and `gemini-3.7-flash` are served by other models. A probe of `gemini-3.7-flash` returned a 400 that mentioned a thinking-level restriction belonging to the replacement model (consistent with re-routing), then a 503. It was NOT determined whether the response `model` field reveals the substitute, so the wrapper's served-model check is an unverified extra guard. The reliable protection is that settings reject those ids outright.
+
+**Live evaluation of query understanding** (`gemini-3.5-flash-lite`, Interactions API, `store=False`, `thinking_level=minimal`, prompt `qu-v1`; synthetic invented-store text only; run with `python -m tests.live.run_eval dev|heldout`):
+| Set | Cases | First run | Notes |
+|---|---|---|---|
+| DEV | 36 | 34 passed | The 2 misses were provider problems (one HTTP 503, one timeout), not understanding errors; both passed on re-run. The prompt was never changed after seeing results. |
+| HELD-OUT (different products, run once) | 20 | 19 passed | The single miss was a bug in MY check (it looked for "4199" but the model correctly kept "₹4,199"); the check was corrected after the run and the stored output passes. |
+Coverage: English, Telugu script, Tenglish, Hindi script, Hinglish, code-mixed/misspelled, ordinal and pronoun follow-ups, explicit language requests, unresolvable references (clarification), prompt-injection attempts. These are 56 cases written by the AI assistant, not an independent evaluation set; the non-English wording is not yet native-reviewed; no accuracy percentage is claimed.
+Measured per call: about 2,200 input tokens (the system prompt with 13 examples is most of it), about 75 output tokens, 0 thinking tokens, i.e. roughly **$0.0009 per message at paid-tier prices** (to be re-checked).
+Latency of successful calls: median 1.0-1.4 s, but p90 9.2 s in the held-out run and one 53.5 s outlier before the deadline existed. Provider problems seen: 2 of 36 calls in the dev run (503 and timeout), 0 of 20 in the held-out run, plus a 503 on the retired model during probing.
+
+**Data-protection caveat (unresolved):** the key's billing tier is unconfirmed. Until the owner confirms a paid tier, only invented text may be sent. `tests/live/guard.py` blocks any request containing real FAQ text or the company name before it leaves the machine (tested offline, including against the real local snapshot).

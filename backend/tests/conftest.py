@@ -78,3 +78,86 @@ def store(tmp_path):
     from app.retrieval import FAQVectorStore
 
     return FAQVectorStore(tmp_path / "chroma", "faq_test")
+
+
+# ---------------- Phase 5 fixtures: local fake Gemini server (the REAL SDK talks to it) ----------------
+import json as _json  # noqa: E402
+import threading  # noqa: E402
+import time as _time  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+FIXTURES = _Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+class FakeGemini:
+    """Scriptable local server. `mode` selects the behaviour; every request body is recorded."""
+
+    def __init__(self):
+        self.mode = "ok"
+        self.requests: list[dict] = []
+        self.headers_seen: list[dict] = []
+        self.success = _json.loads((FIXTURES / "interaction_success.json").read_text())
+        self.delay = 0.0
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("content-length", 0)))
+                outer.requests.append(_json.loads(body or b"{}"))
+                outer.headers_seen.append({k.lower(): v for k, v in self.headers.items()})
+                if outer.delay:
+                    _time.sleep(outer.delay)
+                code, payload = outer.respond()
+                data = _json.dumps(payload).encode()
+                self.send_response(code)
+                self.send_header("content-type", "application/json")
+                self.send_header("content-length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def respond(self):
+        err = lambda code, msg: (code, {"error": {"code": code, "message": msg, "status": "X"}})  # noqa: E731
+        m = self.mode
+        if m == "ok":
+            return 200, self.success
+        if m == "json":  # success whose text is controlled by the test
+            s = _json.loads(_json.dumps(self.success))
+            s["output_text"] = self.text
+            return 200, s
+        if m.startswith("status:"):
+            code = int(m.split(":")[1])
+            return err(code, getattr(self, "error_message", "simulated provider error"))
+        if m == "wrong_model":
+            s = _json.loads(_json.dumps(self.success)); s["model"] = "gemini-something-else"
+            return 200, s
+        if m == "incomplete":
+            s = _json.loads(_json.dumps(self.success)); s["status"] = "in_progress"
+            return 200, s
+        if m == "empty":
+            s = _json.loads(_json.dumps(self.success)); s["output_text"] = ""; s["steps"] = []
+            return 200, s
+        raise AssertionError(f"unknown mode {m}")
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def fake_gemini():
+    server = FakeGemini()
+    yield server
+    server.close()
