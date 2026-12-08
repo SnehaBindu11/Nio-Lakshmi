@@ -3,8 +3,8 @@
 .env.*
 !.env.example
 # Company FAQ data: excluded until the owner decides it may be committed
-data/*.xlsx
-data/*.xls
+data/*
+!data/.gitkeep
 # Python
 __pycache__/
 *.pyc

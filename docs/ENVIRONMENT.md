@@ -27,7 +27,10 @@ Candidate Gemini SDK on PyPI: google-genai 3.8.0. NOT selected; to be verified a
 | ai.google.dev (Gemini docs) | BLOCKED by agent proxy |
 | huggingface.co (+ API, LFS CDN) | BLOCKED by agent proxy |
 
-## BLOCKERS
+## Network re-test after the owner updated the allow-list (2026-12-08, during Phase 2)
+huggingface.co: 200 and the MiniLM config.json downloads (200). ai.google.dev: reachable (301 redirect). HF download CDNs (cas-bridge.xethub.hf.co, cdn-lfs-us-1.hf.co) accept the proxy tunnel but return 403 for a bare root URL, which is the origin's normal response, not a proxy block. cdn-lfs.huggingface.co returns 502 (likely retired). The full model download is verified in Phase 3. The two BLOCKERS below are therefore RESOLVED pending that real download.
+
+## BLOCKERS (original Phase 0 finding; see re-test above)
 1. **huggingface.co is blocked.** all-MiniLM-L6-v2 weights cannot be downloaded (needed in Phase 3). Fix: allow huggingface.co (and its CDN hosts, e.g. cdn-lfs.huggingface.co / cas-bridge.xethub.hf.co — exact hosts to be confirmed on first download) in the environment network settings, or supply the model files manually. No substitute model will be used.
 2. **ai.google.dev is blocked.** Needed to verify Gemini model identifiers and SDK signatures from official documentation (Phases 5 and 6). Fix: allow ai.google.dev (and possibly cloud.google.com / googleapis docs hosts).
 
