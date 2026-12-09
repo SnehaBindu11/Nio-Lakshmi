@@ -6,7 +6,14 @@ function positiveInt(value: string | undefined, fallback: number): number {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
-export const config = {
+export interface RuntimeConfig {
+  apiBaseUrl: string;
+  maxMessageLength: number;
+  requestTimeoutMs: number;
+  maxCooldownSeconds: number;
+}
+
+export const config: RuntimeConfig = {
   /** Backend base URL (no trailing slash). The widget build (Phase 10) will make this configurable per host page. */
   apiBaseUrl: (env.VITE_API_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, ""),
   /** Must match the backend MAX_MESSAGE_LENGTH (the backend enforces it; this only avoids a pointless round trip). */
@@ -15,4 +22,10 @@ export const config = {
   requestTimeoutMs: positiveInt(env.VITE_REQUEST_TIMEOUT_MS, 30_000),
   /** Longest wait shown after a rate-limit answer. */
   maxCooldownSeconds: 60,
-} as const;
+};
+
+/** Runtime override used by the embeddable widget (the backend URL comes from the script tag's data-api-url). */
+export function configure(partial: Partial<RuntimeConfig>): void {
+  Object.assign(config, partial);
+  config.apiBaseUrl = config.apiBaseUrl.replace(/\/+$/, "");
+}

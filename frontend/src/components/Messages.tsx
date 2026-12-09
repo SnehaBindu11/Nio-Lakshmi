@@ -9,7 +9,7 @@ const BUBBLE = "min-w-0 max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 te
 export function UserMessage({ text }: { text: string }) {
   return (
     <li className="flex justify-end" data-testid="user-message">
-      <p className={`${BUBBLE} rounded-br-md bg-indigo-700 text-white`}>{text}</p>
+      <p className={`${BUBBLE} rounded-br-md bg-brand text-white`}>{text}</p>
     </li>
   );
 }
@@ -17,7 +17,7 @@ export function UserMessage({ text }: { text: string }) {
 export function AssistantMessage({ message }: { message: ChatMessage }) {
   return (
     <li className="flex items-end gap-2" data-testid="assistant-message" data-status={message.status ?? "welcome"}>
-      <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700" aria-hidden="true">
+      <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-light text-brand" aria-hidden="true">
         <RobotIcon className="h-5 w-5" />
       </span>
       <p className={`${BUBBLE} rounded-bl-md bg-white text-slate-900 shadow-sm ring-1 ring-slate-200`}>{message.text}</p>
@@ -36,7 +36,7 @@ export function Notice({ text }: { text: string }) {
 export function TypingIndicator() {
   return (
     <li className="flex items-end gap-2" role="status" aria-label={UI.typing} data-testid="typing">
-      <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700" aria-hidden="true">
+      <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-light text-brand" aria-hidden="true">
         <RobotIcon className="h-5 w-5" />
       </span>
       <span className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-3 shadow-sm ring-1 ring-slate-200" aria-hidden="true">

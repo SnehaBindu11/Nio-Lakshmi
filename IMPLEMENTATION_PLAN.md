@@ -1100,7 +1100,7 @@ Update this section after every approved phase.
 | 7 | Session memory and sliding window | COMPLETED — VERIFIED (committed c630eb1, 2026-12-08; ordinal rule tightened in 94c1ead) |
 | 8 | FastAPI integration | IMPLEMENTED — TESTS PENDING (committed 7d1714d; greetings and thanks added 2026-12-09; pending: full answer with the approved gemini-3.8-flash, real-FAQ answers behind the privacy switch, gate re-calibration) |
 | 9 | React chatbot UI | COMPLETED — VERIFIED (2026-12-09; 67 frontend tests mutation-checked, real-browser checks on four screen sizes, friendly timeout/daily-limit/rate-limit states, New conversation, real round trip to the real backend; caveats: Telugu/Hindi font rendering on real devices, native review of UI texts, full real-FAQ answer path blocked; awaiting owner approval) |
-| 10 | Embeddable JavaScript widget | NOT STARTED |
+| 10 | Embeddable JavaScript widget | COMPLETED - VERIFIED in Chromium on clean and aggressive host pages; real FAQ answers not exercised (answer model still unavailable); S3/CloudFront documented, not deployed; non-localhost CORS needs owner approval |
 | 11 | Testing and deployment | NOT STARTED |
 
 For every completed phase, record:

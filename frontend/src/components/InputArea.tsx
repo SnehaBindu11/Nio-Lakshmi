@@ -46,8 +46,8 @@ const InputArea = forwardRef<HTMLTextAreaElement, Props>(function InputArea({ di
           placeholder={UI.inputPlaceholder}
           maxLength={config.maxMessageLength + 50}  // lets the counter show an over-limit state instead of silently cutting text
           aria-invalid={tooLong}
-          className="block max-h-32 min-h-11 w-full resize-none rounded-xl border border-slate-300 px-3 py-2 text-base focus:border-indigo-600
-                     focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          className="block max-h-32 min-h-11 w-full resize-none rounded-xl border border-slate-300 px-3 py-2 text-base focus:border-brand-hover
+                     focus:outline-none focus:ring-2 focus:ring-brand-ring"
         />
         {showCounter && (
           <p className={`mt-1 text-xs ${tooLong ? "font-semibold text-red-700" : "text-slate-600"}`} data-testid="counter" aria-live="polite">
@@ -59,8 +59,8 @@ const InputArea = forwardRef<HTMLTextAreaElement, Props>(function InputArea({ di
         type="submit"
         disabled={!canSend}
         aria-label={UI.send}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white hover:bg-indigo-800 disabled:cursor-not-allowed
-                   disabled:bg-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-dark disabled:cursor-not-allowed
+                   disabled:bg-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>
       </button>
