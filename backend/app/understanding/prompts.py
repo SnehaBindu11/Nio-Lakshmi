@@ -12,7 +12,7 @@ from typing import Sequence
 
 from app.understanding.models import ConversationTurn
 
-PROMPT_VERSION = "qu-v1"
+PROMPT_VERSION = "qu-v2"  # v2 (2026-12-09): ordinals bind ONLY to the assistant's most recent reply
 
 RULES = """You are the query-understanding component of a multilingual FAQ chatbot. You do NOT answer questions.
 For every request you receive a JSON document with "conversation_history" (oldest first) and "user_message".
@@ -31,8 +31,14 @@ detected_language: the language and writing style of user_message.
 
 normalized_query: ONE standalone English question for searching an FAQ.
 - Fix spelling and grammar mistakes without changing the meaning. Do not answer. Do not add information.
-- Resolve references (it, its, that, them, "the second one", "the first product") using conversation_history. Count list
-  items in the most recent assistant message for ordinals. Replace the reference with the real name.
+- Resolve references using conversation_history and replace them with the real name.
+  * Pronouns (it, its, that, them, this) refer to the single product or topic of the most recent exchange. If that could
+    be several different items, or there is none, set needs_clarification to true.
+  * Ordinals and positions ("the first one", "second one", "the last one", "2nd", "dusra wala", "rendo daani") refer ONLY
+    to items that the assistant itself listed or enumerated in its MOST RECENT reply (the last assistant message in
+    conversation_history). Count the items of that reply. NEVER bind an ordinal to anything else: not to an earlier
+    reply, not to the user's own messages, not to numbered or repeated text elsewhere in the history. If the most recent
+    assistant reply does not list items, or there is no history, set needs_clarification to true.
 - The query must make sense on its own, with no history.
 - Keep product names, model numbers, identifiers, abbreviations, prices, currency symbols, numbers and units EXACTLY as
   written (digits, commas and symbols unchanged). Never translate a product name. Never convert units or currencies.
@@ -87,6 +93,12 @@ EXAMPLES: list[tuple[list[dict], str, dict]] = [
      "Explain this in Telugu.",
      {"detected_language": "English", "normalized_query": "How long is the warranty on the Zento X-450?", "entities": ["Zento X-450"],
       "response_language": "Telugu", "language_requested_explicitly": True, "needs_clarification": False, "clarification_question": ""}),
+    ([{"user": "Which blenders do you sell?", "assistant": "We sell the Zento X-450, the Zento X-600 and the Zento Mini.", "faq_ids": [], "entities": []},
+      {"user": "Is the Zento X-450 in stock?", "assistant": "Yes, the Zento X-450 is in stock.", "faq_ids": [], "entities": ["Zento X-450"]}],
+     "second one ki price enta?",
+     {"detected_language": "Tenglish", "normalized_query": "What is the price of the second one?", "entities": [],
+      "response_language": "Tenglish", "language_requested_explicitly": False, "needs_clarification": True,
+      "clarification_question": "Meeru e product gurinchi adugutunnaru?"}),
     ([], "What is its price?",
      {"detected_language": "English", "normalized_query": "What is its price?", "entities": [],
       "response_language": "English", "language_requested_explicitly": False, "needs_clarification": True,

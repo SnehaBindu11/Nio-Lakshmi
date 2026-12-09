@@ -16,7 +16,7 @@ from app.config import Settings
 from app.llm import GeminiInteractionsClient, LLMError, LLMProviderError
 from app.understanding import QueryUnderstandingService
 from app.understanding.prompts import PROMPT_VERSION
-from tests.live.cases import DEV, HELDOUT, check
+from tests.live.cases import DEV, HELDOUT, ORDINAL, check
 from tests.live.guard import GuardedClient
 
 case_latency: dict[str, float] = {}
@@ -41,14 +41,14 @@ async def run_case(service, case, sem):
 
 
 async def main(which: str, only: set[str] | None = None) -> int:
-    cases = [c for c in {"dev": DEV, "heldout": HELDOUT}[which] if not only or c.id in only]
+    cases = [c for c in {"dev": DEV, "heldout": HELDOUT, "ordinal": ORDINAL}[which] if not only or c.id in only]
     s = Settings()
     if s.gemini_api_key is None:
         print("GEMINI_API_KEY missing"); return 2
-    inner = GeminiInteractionsClient(s.gemini_api_key.get_secret_value(), timeout_seconds=s.gemini_timeout_seconds, max_attempts=s.gemini_max_attempts, deadline_seconds=s.gemini_deadline_seconds)
+    inner = GeminiInteractionsClient(s.gemini_api_key.get_secret_value(), timeout_seconds=s.gemini_timeout_seconds, max_attempts=1 if which == "ordinal" else s.gemini_max_attempts, deadline_seconds=s.gemini_deadline_seconds)
     service = QueryUnderstandingService(GuardedClient(inner), model=s.gemini_normalizer_model, thinking_level=s.gemini_normalizer_thinking_level,
                                         max_turns=s.max_conversation_turns, max_message_length=s.max_message_length)
-    sem = asyncio.Semaphore(2)
+    sem = asyncio.Semaphore(1 if which == "ordinal" else 2)
     started = time.time()
     outcomes = await asyncio.gather(*(run_case(service, c, sem) for c in cases))
     rows, by_style, tin, tout, tthink = [], collections.defaultdict(lambda: [0, 0]), 0, 0, 0

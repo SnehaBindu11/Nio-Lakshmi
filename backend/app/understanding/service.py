@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from app.llm import LLMClient, LLMConfigurationError, LLMInvalidResponseError, LLMRequest
 from app.understanding.language import correct_language
 from app.understanding.models import ConversationTurn, ModelOutput, QueryUnderstanding
+from app.understanding.references import clarification_text, ordinal_referent_problem
 from app.understanding.prompts import SYSTEM_INSTRUCTION, build_input
 from app.understanding.validation import OutputProblem, validate_output
 
@@ -75,6 +76,12 @@ class QueryUnderstandingService:
             corrections.append(f"response_language '{response_language}' -> '{detected}' (no explicit language request)")
             response_language = detected
 
+        needs_clarification, clarification_question = output.needs_clarification, output.clarification_question.strip()
+        problem = ordinal_referent_problem(message, recent, output)
+        if problem:  # enforce "ordinals refer only to the most recent assistant reply"; only ever turns an answer into a question
+            corrections.append(problem)
+            needs_clarification, clarification_question = True, clarification_text(response_language)
+
         return QueryUnderstanding(
             original_query=message,  # never taken from the model
             detected_language=detected,
@@ -82,8 +89,8 @@ class QueryUnderstandingService:
             entities=list(dict.fromkeys(e.strip() for e in output.entities)),
             response_language=response_language,
             language_requested_explicitly=output.language_requested_explicitly,
-            needs_clarification=output.needs_clarification,
-            clarification_question=output.clarification_question.strip() if output.needs_clarification else None,
+            needs_clarification=needs_clarification,
+            clarification_question=clarification_question if needs_clarification else None,
             corrections=corrections,
             model=response.model,
             usage=response.usage,

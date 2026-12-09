@@ -241,3 +241,27 @@ async def test_entities_are_trimmed_and_deduplicated_in_order():
 async def test_provider_errors_propagate(exc):
     with pytest.raises(type(exc)):
         await service(FakeLLM(exc=exc)).understand("What is the price of the Zento X-450?")
+
+
+# ---------------- prompt qu-v2: ordinals bind only to the most recent assistant reply ----------------
+def test_prompt_version_and_ordinal_rule():
+    from app.understanding.prompts import PROMPT_VERSION, RULES
+
+    assert PROMPT_VERSION.startswith("qu-v2")
+    for needle in ("MOST RECENT reply", "NEVER bind an ordinal", "an earlier\n    reply", "the user's own messages", "does not list items"):
+        assert needle in RULES, needle
+
+
+def test_examples_teach_both_resolution_and_refusal_for_ordinals():
+    from app.understanding.models import ModelOutput
+    from app.understanding.prompts import EXAMPLES
+
+    for _, _, out in EXAMPLES:
+        ModelOutput.model_validate(out)                                           # every example is schema-valid
+    ordinal = [(h, m, o) for h, m, o in EXAMPLES if "second one" in m.lower() or "second" in m.lower()]
+    resolved = [x for x in ordinal if not x[2]["needs_clarification"]]
+    refused = [x for x in ordinal if x[2]["needs_clarification"]]
+    assert resolved and refused
+    # the refusal example has a list in an EARLIER turn but none in the most recent assistant reply
+    history, _, _ = next(x for x in refused if len(x[0]) >= 2)
+    assert "Zento X-450, the Zento X-600" in history[0]["assistant"] and "," not in history[-1]["assistant"].replace("Yes, ", "")

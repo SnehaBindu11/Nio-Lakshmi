@@ -48,13 +48,13 @@ async def test_guard_works_against_the_real_local_snapshot_when_present():
 
 
 async def test_all_live_cases_pass_the_guard():
-    from tests.live.cases import DEV, HELDOUT
+    from tests.live.cases import DEV, HELDOUT, ORDINAL
     from app.understanding.prompts import SYSTEM_INSTRUCTION, build_input
 
     g = guard.GuardedClient(Inner())
-    for c in DEV + HELDOUT:
+    for c in DEV + HELDOUT + ORDINAL:
         await g.generate(LLMRequest(model="m", system_instruction=SYSTEM_INSTRUCTION, input_text=build_input(c.message, c.history)))
-    assert g.sent == len(DEV) + len(HELDOUT) == 56
+    assert g.sent == len(DEV) + len(HELDOUT) + len(ORDINAL) == 65
 
 
 def test_forbidden_words_come_from_the_environment_not_from_source(monkeypatch):

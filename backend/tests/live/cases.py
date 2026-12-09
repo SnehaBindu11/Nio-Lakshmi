@@ -77,6 +77,23 @@ W7 = [T("Which washing machines do you sell?", "We sell the Tidal W7 (7 kg) and 
 P2 = [T("Tell me about the PureFlow P2", "The PureFlow P2 is a 7-stage water purifier.", ["PureFlow P2"])]
 S30 = [T("How long does delivery take for the Solara S30?", "Delivery takes 3 to 5 working days.", ["Solara S30"])]
 
+STORE_HISTORY = [T(f"Is store {i} open?", "Our stores are open daily.") for i in range(10)]   # the filler that fooled qu-v1
+LIST3 = [T("What do you sell?", "We have the Brewmate K200, the Brewmate K350 and the AirNova F12.", ["Brewmate K200", "Brewmate K350", "AirNova F12"])]
+LIST_THEN_THANKS = KETTLES + [T("Thanks!", "You're welcome!")]
+
+# Targeted re-validation of prompt qu-v2 (ordinals bind only to the assistant's most recent reply): 9 calls, no more.
+ORDINAL = [
+    Case("o1", "Ordinal: the qu-v1 failure", "What is the price of the second one?", STORE_HISTORY, lang=("English",), clarify=True),
+    Case("o2", "Ordinal: list in last reply", "What is the price of the second one?", KETTLES, lang=("English",), contains=("k350", "price"), clarify=False),
+    Case("o3", "Ordinal: list in last reply", "first one ki warranty enta?", KETTLES, lang=("Tenglish",), contains=("k200", "warranty"), clarify=False),
+    Case("o4", "Ordinal: list one turn back", "What is the price of the second one?", LIST_THEN_THANKS, lang=("English",), clarify=True),
+    Case("o5", "Pronoun regression", "Does it have a warranty?", FAN, lang=("English",), contains=("f12", "warranty"), clarify=False),
+    Case("o6", "Ordinal: Hindi", "दूसरे वाले की कीमत क्या है?", KETTLES, lang=("Hindi",), contains=("k350",), clarify=False),
+    Case("o7", "Attribute reference", "9 kg wale ki price?", [T("Which washing machines do you sell?", "We sell the Tidal W7 (7 kg) and the Tidal W9 (9 kg).", ["Tidal W7", "Tidal W9"])], contains=("w9", "price"), clarify=False),
+    Case("o8", "Ambiguous pronoun regression", "What is its warranty?", [T("Tell me about the K200 and the F12", "The K200 is a kettle and the F12 is a fan.", ["K200", "F12"])], lang=("English",), clarify=True),
+    Case("o9", "Ordinal: the last one", "What is the warranty of the last one?", LIST3, lang=("English",), contains=("f12", "warranty"), clarify=False),
+]
+
 HELDOUT = [
     Case("h01", "English", "Does the Orbit R5 mixer grinder come with extra jars?", lang=("English",), contains=("r5", "jar")),
     Case("h02", "English", "whats the installation charge for the Solara S30 geyser", lang=("English",), contains=("s30", "installation")),
