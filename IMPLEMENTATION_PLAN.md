@@ -1098,7 +1098,7 @@ Update this section after every approved phase.
 | 5 | Gemini Flash-Lite | IMPLEMENTED — TESTS PENDING (committed 067b603, 2026-12-08; 56 live cases on invented text: dev 34/36, held-out 19/20; pending: native-speaker-reviewed real-topic evaluation, needs paid tier) |
 | 6 | Gemini Flash answer generation | IMPLEMENTED — TESTS PENDING (committed 6ff7608; live evaluation of gemini-3.8-flash blocked by the free-tier quota and by owner decision until a paid tier) |
 | 7 | Session memory and sliding window | COMPLETED — VERIFIED (committed c630eb1, 2026-12-08; ordinal rule tightened in 94c1ead) |
-| 8 | FastAPI integration | IMPLEMENTED — TESTS PENDING (2026-12-09; 547 offline tests, real server run on the real index, real end-to-end plumbing check on an invented KB; pending: a full answer with the approved gemini-3.8-flash (provider returned 503/timeout today) and real-FAQ answers (privacy switch); gate threshold preliminary; awaiting owner approval) |
+| 8 | FastAPI integration | IMPLEMENTED — TESTS PENDING (committed 7d1714d; greetings and thanks added 2026-12-09; pending: full answer with the approved gemini-3.8-flash, real-FAQ answers behind the privacy switch, gate re-calibration) |
 | 9 | React chatbot UI | NOT STARTED |
 | 10 | Embeddable JavaScript widget | NOT STARTED |
 | 11 | Testing and deployment | NOT STARTED |

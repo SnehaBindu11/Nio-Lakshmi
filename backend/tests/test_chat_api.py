@@ -423,6 +423,16 @@ def test_allowed_origin_gets_exact_cors_headers_and_never_a_wildcard(rig):
     assert "x-request-id" in r.headers["access-control-expose-headers"].lower()
 
 
+def test_retry_after_is_exposed_to_the_browser_on_rate_limited_responses(retriever):
+    """Without Access-Control-Expose-Headers a cross-origin page cannot read Retry-After and would fall back to a default."""
+    r = Rig(retriever, rate_limit_requests=1)
+    r.client.post("/api/v1/chat", json={"message": FORGOT}, headers={"Origin": ALLOWED})
+    limited = r.client.post("/api/v1/chat", json={"message": FORGOT}, headers={"Origin": ALLOWED})
+    assert limited.status_code == 429 and limited.headers["retry-after"].isdigit()
+    exposed = {h.strip().lower() for h in limited.headers["access-control-expose-headers"].split(",")}
+    assert {"retry-after", "x-request-id"} <= exposed
+
+
 def test_preflight_for_the_allowed_origin(rig):
     r = rig.client.options("/api/v1/chat", headers={"Origin": ALLOWED, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
     assert r.status_code == 200 and r.headers["access-control-allow-origin"] == ALLOWED
@@ -585,3 +595,42 @@ def test_only_the_specified_endpoints_exist_and_there_is_no_public_reindex_endpo
     c = TestClient(app)
     for forbidden in ("/api/v1/ingest", "/api/v1/reindex", "/api/v1/admin", "/ingest", "/reindex", "/admin"):
         assert c.post(forbidden).status_code in (404, 405)
+
+
+# ======================= greetings and thanks (fixed replies, no model) =======================
+@pytest.mark.parametrize("message,kind,language", [("Hello!", "greeting", "English"), ("Thanks 🙏", "thanks", "English"), ("నమస్కారం", "greeting", "Telugu"),
+                                                    ("धन्यवाद", "thanks", "Hindi"), ("namaste", "greeting", "Hinglish"), ("dhanyavadalu", "thanks", "Tenglish")])
+def test_greetings_and_thanks_get_fixed_replies_without_any_model_call(rig, message, kind, language):
+    r = rig.chat(message)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "smalltalk" and body["faq_ids"] == [] and body["detected_language"] == language
+    assert body["answer"] == FallbackMessages().get(kind, language) and len(body["session_id"]) == 32
+    assert rig.normalizer.requests == [] and rig.answerer.requests == []                          # nothing is sent to any model
+
+
+def test_small_talk_works_while_the_paid_switch_is_off_and_when_the_models_are_down(retriever):
+    r = Rig(retriever, paid=False)
+    r.normalizer.exc = LLMTimeoutError("down")
+    assert r.chat("hello").json()["status"] == "smalltalk" and r.chat("thanks").json()["status"] == "smalltalk"
+
+
+def test_small_talk_is_not_remembered_so_follow_ups_still_see_the_real_previous_answer(rig):
+    sid = rig.chat("Which kettles do you sell?").json()["session_id"]
+    assert rig.chat("thanks!", sid).json()["session_id"] == sid
+    assert [t.user for t in rig.pipeline.sessions.history(sid)] == ["Which kettles do you sell?"]
+    follow = rig.chat("What is the price of the second one?", sid).json()
+    assert follow["status"] == "answered" and "2,299" in follow["answer"]                          # the list is still the last reply
+
+
+def test_a_question_that_merely_starts_with_a_greeting_is_answered_normally(rig):
+    body = rig.chat("hello, " + FORGOT).json()
+    assert body["status"] != "smalltalk" and len(rig.normalizer.requests) == 1
+
+
+def test_small_talk_starts_or_continues_sessions_like_any_message_and_counts_against_the_rate_limit(retriever):
+    r = Rig(retriever, rate_limit_requests=2)
+    sid = r.chat("hello").json()["session_id"]
+    assert r.chat("hi", sid).json()["session_id"] == sid
+    assert r.chat("hello", sid).status_code == 429
+    assert Rig(retriever).chat("hello", "A" * 32).json()["session_expired"] is True

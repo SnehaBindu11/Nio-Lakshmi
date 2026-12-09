@@ -8,6 +8,7 @@ from typing import Protocol
 from app.answering import AnswerService, FallbackMessages
 from app.chat.relevance import RelevanceGate
 from app.chat.schemas import ChatStatus
+from app.chat.smalltalk import detect_smalltalk
 from app.retrieval import HybridResult
 from app.sessions import SessionManager
 from app.understanding import QueryUnderstandingService
@@ -70,6 +71,12 @@ class ChatPipeline:
         records nothing in the session."""
         info = self.sessions.resolve(session_id)           # 2. identify (or start) the session
         language = guess_language(message)
+        smalltalk = detect_smalltalk(message)
+        if smalltalk:                                       # a pure greeting or thanks: fixed reply, no model call, not remembered
+            kind, small_language = smalltalk
+            log.info("chat handled", extra={"status": "smalltalk", "language": small_language, "faq_count": 0, "new_session": info.created,
+                                            "session_expired": info.expired_previous, "kind": kind})
+            return ChatOutcome(info.session_id, self.fallbacks.get(kind, small_language), small_language, "smalltalk", [], info.expired_previous)
         timings: dict[str, int] = {}
         tokens = {"normalizer_in": 0, "normalizer_out": 0, "answer_in": 0, "answer_out": 0, "answer_thought": 0}
         t = time.monotonic()

@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 HARD_MESSAGE_CAP = 10_000  # absolute parser limit; the configurable MAX_MESSAGE_LENGTH is enforced by the route
 
-ChatStatus = Literal["answered", "partial", "fallback", "conflict", "clarification"]
+ChatStatus = Literal["answered", "partial", "fallback", "conflict", "clarification", "smalltalk"]
 
 
 class ChatRequest(BaseModel):
@@ -29,7 +29,7 @@ class ChatResponse(BaseModel):
     session_id: str
     answer: str
     detected_language: str
-    status: ChatStatus = Field(description="answered | partial | fallback (no confirmed answer) | conflict | clarification")
+    status: ChatStatus = Field(description="answered | partial | fallback (no confirmed answer) | conflict | clarification | smalltalk (a greeting or thanks)")
     faq_ids: list[str] = Field(default_factory=list)
     session_expired: bool = Field(default=False, description="True if the id you sent had expired and a new conversation was started.")
 
