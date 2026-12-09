@@ -1,4 +1,6 @@
-# Nio Lakshmi MVP 1.0: Phase 11 test report
+# Nio Lakshmi MVP 1.0: Phase 11 test report (prototype and demo, free tier)
+
+Scope decision (owner, 2026-12-09): this is a **prototype and demo on the Gemini free tier**. `GEMINI_PAID_TIER_CONFIRMED` stays `false`, so no real FAQ text is sent to Gemini and real-FAQ answers are blocked by design (friendly 503). AWS deployment, production domains and proxy-header handling are **out of scope**, not failed.
 
 Run date: 2026-12-09 (sandbox container, Chromium via Playwright, Docker 29.9.3). No FAQ text appears in this file: FAQ items are referred to by FAQID only.
 No success percentage is claimed. Counts are the raw results of the runs listed in section 1. Where the real answer model (`gemini-3.8-flash`) would be needed, the status is **NOT VERIFIED**.
@@ -11,7 +13,7 @@ No success percentage is claimed. Counts are the raw results of the runs listed 
 | Real FAQ content sent to Gemini | Never (paid tier not confirmed, `GEMINI_PAID_TIER_CONFIRMED=false`). So no multilingual, memory or grounding test has run against the real FAQ with a real model. |
 | Multilingual understanding with the real normaliser on real FAQ questions | **NOT VERIFIED** (would send real FAQ-derived text to Gemini). Earlier live runs used invented text only (see `docs/GEMINI_VERIFICATION.md`). |
 | Native-speaker review of Telugu/Hindi/Tenglish/Hinglish texts | **Pending.** The evaluation sheet is a DRAFT. |
-| Deployed service on AWS | **NOT DONE** (nothing is provisioned; owner decision). Only a local container run was verified. |
+| Deployed service on AWS | **OUT OF SCOPE** (prototype and demo; owner decision). Only a local container run was verified. |
 
 ## 1. Runs and raw totals
 
@@ -97,7 +99,7 @@ No success percentage is claimed. Counts are the raw results of the runs listed 
 | Unauthorised origin | no `Access-Control-Allow-Origin`, preflight 400 | confirmed (`https://evil.example`) | PASS |
 | Origin configuration | exact https origins, http only for localhost, no wildcards/paths/IPs | 42 validator cases pass | PASS |
 | Rate limiting | 20 requests per 60 s per address, then 429 with `Retry-After` | request 21 got 429, `Retry-After: 60` | PASS |
-| Rate limiting behind a load balancer | per visitor | keyed on the TCP peer: **would be per balancer**. `--proxy-headers` is left off until the AWS setup is known | **OPEN ISSUE** |
+| Rate limiting behind a load balancer | per visitor | keyed on the TCP peer: **would be per balancer**. Out of scope for the local demo; must be fixed before any deployment behind a proxy | **KNOWN LIMIT (deployment only)** |
 | Prompt injection: hostile text stays data (inside the JSON document, never in the system instruction), no key/instruction echo, only known statuses and FAQIDs returned | hold | 12 new offline tests pass (5 attack strings, English, Hindi, Telugu-in-Latin, JSON/role forgery) | PASS (plumbing only) |
 | Prompt injection against the real answer model | model refuses | not run | **NOT VERIFIED** |
 | Secret exposure | key absent from responses, headers, logs, `/health`, errors, bundles | key never appears (offline test with a deliberately leaky provider error); `widget.js` contains no key | PASS |
@@ -112,13 +114,14 @@ No success percentage is claimed. Counts are the raw results of the runs listed 
 | Environment variable documentation | `docs/ENVIRONMENT.md`, README |
 | AWS and S3/CloudFront instructions | widget hosting written in README; backend AWS instructions pending the owner's setup details |
 | HTTPS-ready API, production CORS | CORS validator accepts exact `https://` origins; the real origins are **not decided yet** |
-| Deployed health/chat/widget checks | **NOT DONE** (nothing deployed) |
+| Deployed health/chat/widget checks | **OUT OF SCOPE** (nothing deployed; prototype and demo) |
 
 ## Open issues for the owner
 
 1. Real answer model unavailable: all full-answer-path groups (C, D, E, G-injection) stay NOT VERIFIED.
 2. One paraphrase miss (B3, FAQ053) and two unsupported rows that pass the gate (B5): need the answer-step second line verified live.
-3. Rate limiting behind a load balancer (see G).
+3. Rate limiting behind a load balancer (see G): matters only if the prototype is ever deployed.
 4. The relevance threshold (0.65) is preliminary: tuned on English queries, thin margin (0.625 vs 0.663).
 5. Native-speaker review is pending for all non-English texts.
-6. Production origins and domains not decided; nothing deployed.
+6. Production origins and domains are out of scope for the prototype; nothing deployed.
+7. Demo on the free tier: with the privacy switch off, questions that match a FAQ return a friendly 503, so the live demo covers greetings, thanks, the out-of-scope fallback, the widget and isolation (README demo script, run 2026-12-09: 4 assistant messages as expected, host button unaffected, no console errors).

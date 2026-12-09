@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:widget": "tsc -b && vite build -c vite.widget.config.ts",
+    "demo": "npm run build:widget && cp demo/index.html dist-widget/index.html && python3 -m http.server 4000 --bind 127.0.0.1 -d dist-widget",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",

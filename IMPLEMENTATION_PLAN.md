@@ -962,7 +962,7 @@ Known limitations are documented.
 
 The user has received the integration instructions.
 
-Status: IN PROGRESS (Dockerfile verified; tests A-G run and reported in docs/TEST_REPORT.md; answer-model groups NOT VERIFIED; AWS deployment and production origins pending owner decisions)
+Status: COMPLETED AS PROTOTYPE AND DEMO ON THE FREE TIER (owner decision 2026-12-09): Dockerfile verified, tests A-G run and reported in docs/TEST_REPORT.md, final README handover with local demo script written. NOT VERIFIED: answer-model groups (gemini-3.8-flash unavailable, paid switch off). OUT OF SCOPE: AWS deployment, production domains, proxy-header handling
 
 ---
 
@@ -1101,7 +1101,7 @@ Update this section after every approved phase.
 | 8 | FastAPI integration | IMPLEMENTED — TESTS PENDING (committed 7d1714d; greetings and thanks added 2026-12-09; pending: full answer with the approved gemini-3.8-flash, real-FAQ answers behind the privacy switch, gate re-calibration) |
 | 9 | React chatbot UI | COMPLETED — VERIFIED (2026-12-09; 67 frontend tests mutation-checked, real-browser checks on four screen sizes, friendly timeout/daily-limit/rate-limit states, New conversation, real round trip to the real backend; caveats: Telugu/Hindi font rendering on real devices, native review of UI texts, full real-FAQ answer path blocked; awaiting owner approval) |
 | 10 | Embeddable JavaScript widget | COMPLETED - VERIFIED in Chromium on clean and aggressive host pages; real FAQ answers not exercised (answer model still unavailable); S3/CloudFront documented, not deployed; non-localhost CORS needs owner approval |
-| 11 | Testing and deployment | NOT STARTED |
+| 11 | Testing and deployment | COMPLETED AS PROTOTYPE/DEMO (free tier); answer-model tests NOT VERIFIED; AWS deployment out of scope |
 
 For every completed phase, record:
 - Completion date.

@@ -1,14 +1,92 @@
-# Nio Lakshmi — MVP 1.0
+# Nio Lakshmi: MVP 1.0 (prototype and demo, free tier)
 
-Multilingual FAQ chatbot widget, answering only from an authorised Excel FAQ.
-Authoritative documents: `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `CLAUDE.md`.
+A multilingual FAQ chatbot widget that answers **only** from an authorised Excel FAQ. Authoritative documents: `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `CLAUDE.md`. Test results: `docs/TEST_REPORT.md`.
 
-**Current status:** Phases 1-4 implemented; Phase 5 (Gemini Flash-Lite query understanding) implemented and committed; Phase 6 (grounded answers with Gemini Flash) committed with live tests pending; Phase 7 (session memory and sliding window) committed; Phase 8 (chat API) implemented and verified except for the live `gemini-3.8-flash` answer path (see below). No chatbot logic yet. See the tracker in `IMPLEMENTATION_PLAN.md`.
+**Status (2026-12-09):** Phases 1-10 are complete; Phase 11 is finished as **a local prototype and demo on the Gemini free tier**. There is no AWS deployment and no production domain (owner decision): hosting, production origins and proxy-header handling are deliberately out of scope for now.
+
+## Read this first: what the demo can and cannot do on the free tier
+`GEMINI_PAID_TIER_CONFIRMED` stays `false`. That switch is a privacy lock: on the free tier Google may use submitted content to improve its products, so the backend **never sends FAQ text to Gemini** while it is false.
+
+| Works now (verified) | Does not work while the switch is false |
+|---|---|
+| Widget on a separate host page, launcher, open/close, New conversation, mobile layout, style isolation | Any question that finds a matching FAQ gets a friendly "I'm having trouble answering right now" message (HTTP 503, by design), because the answer step needs the FAQ text |
+| Greetings and thanks in 5 language styles (fixed replies, no model call) | Real FAQ answers in English/Telugu/Hindi/Tenglish/Hinglish |
+| Out-of-scope questions get the safe "I couldn't find a confirmed answer" fallback (Flash-Lite sees only the user's question) | Follow-up questions about earlier answers |
+| Retrieval itself (real FAQ, real index: `scripts/run_evaluation.py`) | |
+
+Real FAQ answers need two things the owner has not enabled: `GEMINI_PAID_TIER_CONFIRMED=true` (a billing and privacy decision) **and** a responding `gemini-3.8-flash` (its last attempt timed out; free-tier limit is 20 requests a day). Until then the full answer path with the real model is **not verified**. See `docs/TEST_REPORT.md`.
 
 ## Prerequisites
-Python 3.13, Node.js 22, npm 10, Git. (Docker is needed from Phase 11.) Details: `docs/ENVIRONMENT.md`.
+Python 3.13, Node.js 22, npm 10, Git, a Gemini API key (free tier is enough for the demo). Docker is optional (see the Docker section). Details: `docs/ENVIRONMENT.md`.
 
-## Backend (FastAPI)
+## Quick start: run the demo locally
+```bash
+# 1. Backend
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env          # then put your key in GEMINI_API_KEY; never commit .env
+# keep GEMINI_PAID_TIER_CONFIRMED=false; allow the demo page's origin in .env:
+#   FRONTEND_ALLOWED_ORIGINS=http://localhost:4000,http://localhost:5173
+cd .. && backend/.venv/bin/python scripts/ingest_faq.py     # reads data/FAQ.xlsx, builds the indexes
+cd backend && uvicorn app.main:app --port 8000               # single worker; check: curl localhost:8000/health -> "ready":true
+```
+```bash
+# 2. Demo host website with the embedded widget (second terminal)
+cd frontend && npm install && npm run demo                   # builds the widget, serves http://localhost:4000
+```
+Open http://localhost:4000. The page is a fictional customer website; the chat launcher is the widget, loaded by one tag:
+`<script src="widget.js" data-api-url="http://localhost:8000" defer></script>`
+
+For development of the chat UI alone: `cd frontend && npm run dev` (http://localhost:5173).
+
+## Demo script (about 5 minutes, fits the free tier)
+Uses at most **2 Flash-Lite calls and 0 answer-model calls**, far inside the 20-a-day limit. Every step was run on 2026-12-09 and behaved as described.
+1. Open http://localhost:4000. Click the host page's own button: it counts, so the page works normally. Scroll: the launcher stays in the corner.
+2. Open the chat. A welcome message in English, Telugu, Hindi, Tenglish and Hinglish appears.
+3. Type `hello` -> fixed greeting (no model call). Type `thanks` -> "You're welcome!..." (no model call).
+4. Type `What is the weather in Hyderabad today?` -> the safe fallback: no confirmed answer, contact company support (1 Flash-Lite call, no FAQ text sent).
+5. Click **New conversation** -> the chat clears and starts a new session.
+6. Narrate isolation: the widget's fonts and colours match whatever the host page does; `docs/TEST_REPORT.md` section F, produced by `NODE_PATH=$(npm root -g) node frontend/e2e/widget.mjs`, proves it on a deliberately hostile page.
+7. Narrate retrieval: `backend/.venv/bin/python scripts/run_evaluation.py` (no Gemini calls) prints the real FAQ results: all 80 questions retrieve their own FAQ first.
+
+**Real FAQ answers (only after the owner sets the switch and the answer model responds):** a private script of 8 questions that use 8 of the 20 daily answer calls (and avoid the known weak cases) is kept in `data/review/DEMO_SCRIPT_real_faq.md` (git-ignored: it contains FAQ text). Do not use it while the switch is false.
+
+**Known weak questions to avoid in any live demo:** (1) the paraphrase of FAQ053 (not found in the top 5); (2) unsupported questions that sound close to a topic, such as asking for an unlisted contact detail or an unlisted promise: the relevance gate lets them through and only the (unverified) answer step would stop them; (3) Telugu or Hindi script questions about FAQs (retrieval on the raw text is weak; the normaliser's effect on real questions is unverified); (4) follow-ups like "what about the second one?" on real FAQ answers.
+
+## Architecture
+Browser widget (Web Component + Shadow DOM, React inside) -> `POST /api/v1/chat` -> FastAPI backend: session memory (in memory, last 10 turns, 30 minutes idle) -> Gemini Flash-Lite query understanding (language, normalised English query, entities) -> hybrid retrieval (MiniLM embeddings + ChromaDB, BM25, Reciprocal Rank Fusion) -> relevance gate (distance <= 0.65, preliminary) -> Gemini Flash grounded answer from the FAQ evidence (or the safe fallback). Greetings and thanks are answered with fixed replies and no model call. All Gemini calls happen in the backend; the browser never sees the key.
+
+## Technology stack
+Frontend: React 19, TypeScript, Vite, Tailwind CSS 3.4 (not 4.x, see Decisions), Web Components, Shadow DOM. Backend: Python 3.13, FastAPI, Pydantic, Uvicorn. AI: `gemini-3.5-flash-lite` (understanding), `gemini-3.8-flash` (answers) through the Interactions API. Retrieval: `sentence-transformers/all-MiniLM-L6-v2`, ChromaDB, rank-bm25, RRF. Data: Pandas, OpenPyXL. Container: Docker.
+
+## Environment variables
+Full list under Configuration below and in `backend/.env.example`. The ones you will touch: `GEMINI_API_KEY`, `GEMINI_PAID_TIER_CONFIRMED` (leave `false`), `FRONTEND_ALLOWED_ORIGINS` (exact origins; `http://localhost:4000` for the demo page), `FAQ_FILE_PATH`, `RATE_LIMIT_REQUESTS`.
+
+## Testing
+```bash
+cd backend && source .venv/bin/activate && pytest                 # 656 offline tests (invented data, scripted models)
+cd frontend && npm test && npx tsc -b                             # 158 unit tests, type check
+NODE_PATH=$(npm root -g) node frontend/e2e/run.mjs                # 75 browser UI checks (needs `npm run dev` + backend)
+NODE_PATH=$(npm root -g) node frontend/e2e/widget.mjs             # 41 host-page isolation checks (needs `npm run build:widget`)
+backend/.venv/bin/python scripts/run_evaluation.py                # FAQ + retrieval evaluation on the real FAQ, no Gemini calls
+```
+Playwright is a global tool, not a project dependency. Live Gemini tests (`backend/tests/live`) are deselected by default and use invented text only.
+
+## Website integration (for later)
+Build `cd frontend && npm run build:widget` -> `frontend/dist-widget/widget.js`, then add `<script src="..." data-api-url="https://YOUR-API" defer></script>`. Options and isolation details are in the Embeddable widget section. Production hosting, domains and CORS origins are **not decided** and nothing is deployed.
+
+## Troubleshooting
+| Symptom | Cause and fix |
+|---|---|
+| Widget shows "I can't reach the server right now" | Backend not running, or the page's origin is not in `FRONTEND_ALLOWED_ORIGINS` (restart the backend after editing `.env`; check the browser console) |
+| `/health` says `"ready": false` | Missing/invalid `GEMINI_API_KEY`, or no index: run `scripts/ingest_faq.py` and restart |
+| Every real question gets "I'm having trouble answering right now" | Expected while `GEMINI_PAID_TIER_CONFIRMED=false` (see the table above) |
+| "Too many requests" after about 20 messages in a minute | The rate limit (20 per 60 s per address): wait the shown seconds |
+| Daily-limit message | Free-tier quota used up; it resets daily |
+| Widget does not appear | `data-api-url` missing or invalid (console shows `[Nio Lakshmi] not started: ...`) |
+
+## Backend (FastAPI) reference
 ```bash
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
@@ -23,7 +101,7 @@ Tests:
 cd backend && source .venv/bin/activate && pytest
 ```
 
-## Frontend (React + Vite + Tailwind)
+## Frontend (React + Vite + Tailwind) reference
 ```bash
 cd frontend
 npm install
@@ -157,7 +235,7 @@ Embed on any page:
 - A host page that overflows horizontally on a phone widens the layout viewport, and the full-screen mobile chat then matches that wider viewport (any fixed element does); that is a host layout bug.
 - Telugu/Hindi glyph rendering relies on the visitor's fonts; not verified on real devices.
 
-## Docker (Phase 11, in progress)
+## Docker (optional)
 Backend image: `docker build -f backend/Dockerfile -t nio-lakshmi-backend .` (from the repository root; behind a TLS-inspecting proxy add `--secret id=cabundle,src=/path/ca-bundle.crt`, and on this project's cloud sandbox also `--network host`). The image holds code, pinned dependencies (CPU torch) and the MiniLM model; it holds **no** FAQ data, indexes or keys.
 - Ingest inside the container: `docker run --rm -v /host/FAQ.xlsx:/data/FAQ.xlsx:ro -v nio-index:/data/index nio-lakshmi-backend python /app/scripts/ingest_faq.py` (the FAQ file must be readable by uid 10001, e.g. mode 644).
 - Run: `docker run -d -p 8000:8000 --env-file backend.env -v /host/FAQ.xlsx:/data/FAQ.xlsx:ro -v nio-index:/data/index nio-lakshmi-backend` (single worker; never add `--workers`).
@@ -183,5 +261,11 @@ Everything in `data/` (FAQ.xlsx, the snapshot) and every real `.env` file are gi
 ## Known limitations / open items
 - Network hosts needed: `huggingface.co` + `*.hf.co` (model download), `download.pytorch.org` + `download-r2.pytorch.org` (CPU torch), `ai.google.dev` redirecting to `aistudio.google.com` (Gemini docs), `generativelanguage.googleapis.com` (Gemini API). All verified reachable on 2026-12-08.
 - Tests load the real MiniLM model (about 6 s once per run) and need it cached or downloadable.
-- FastAPI serves `/docs` by default; decide in Phase 8 whether to disable it in production.
+- FastAPI's `/docs` is served only when `ENVIRONMENT=development` (hidden otherwise).
 - Starlette's test client warns it prefers `httpx2`; not adopted (would be a new dependency).
+- **Prototype and demo on the free tier.** Real FAQ answers are blocked by design while `GEMINI_PAID_TIER_CONFIRMED=false`; the answer model `gemini-3.8-flash` is unverified (timed out on the last attempt; free tier 20 requests a day). Everything that needs it is marked NOT VERIFIED in `docs/TEST_REPORT.md`.
+- **Not done by owner decision:** AWS deployment, production domains and origins, proxy-header handling. The rate limiter counts per TCP address, so behind a load balancer it would be per balancer; do not deploy behind one before fixing that.
+- Sessions are in memory: lost on restart, not shared across processes (single worker only).
+- The relevance threshold (0.65) is preliminary (tuned on English queries, thin margin). One of 52 English paraphrases was missed in the top 5, and some unsupported questions pass the gate (see the test report).
+- Telugu, Hindi, Tenglish and Hinglish texts (fixed replies, errors, UI labels, few-shot examples, evaluation questions) were written by an AI assistant and need native-speaker review. Telugu/Hindi rendering on real devices is unverified.
+- The Gemini API key must be kept out of Git (`backend/.env` is ignored); `data/` (FAQ and indexes) is ignored too.
