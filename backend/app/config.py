@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     # Spec section 11 values (MAX_MESSAGE_LENGTH is a provisional default awaiting owner confirmation).
     max_message_length: int = Field(default=1000, ge=1, le=10000)
     max_conversation_turns: int = Field(default=10, ge=1, le=50)
+    # Phase 7: in-memory sessions (process-local; lost on restart; single worker only).
+    session_expiry_minutes: int = Field(default=30, ge=1, le=1440)          # idle time after which a session is deleted
+    session_max_count: int = Field(default=5000, ge=1, le=1_000_000)        # memory bound; least recently active is evicted
+    session_cleanup_interval_seconds: float = Field(default=60.0, gt=0, le=3600)
 
     @field_validator("gemini_normalizer_model", "gemini_answer_model")
     @classmethod

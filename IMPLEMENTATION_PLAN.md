@@ -1096,8 +1096,8 @@ Update this section after every approved phase.
 | 3 | MiniLM and ChromaDB | COMPLETED — VERIFIED (2026-12-08; 98 backend tests pass incl. real MiniLM; real FAQ checked read-only in scratch dirs; awaiting owner approval to start Phase 4) |
 | 4 | BM25 and RRF | COMPLETED — VERIFIED (2026-12-08; 153 backend tests pass; mutation-checked; real indexes built and queried; awaiting owner approval to start Phase 5) |
 | 5 | Gemini Flash-Lite | IMPLEMENTED — TESTS PENDING (committed 067b603, 2026-12-08; 56 live cases on invented text: dev 34/36, held-out 19/20; pending: native-speaker-reviewed real-topic evaluation, needs paid tier) |
-| 6 | Gemini Flash answer generation | IMPLEMENTED — TESTS PENDING (2026-12-08; 339 offline tests pass with mutation checks; live evaluation of gemini-3.8-flash BLOCKED: free-tier quota of 20 requests/day exhausted, see docs/GEMINI_VERIFICATION.md; awaiting owner decision) |
-| 7 | Session memory and sliding window | NOT STARTED |
+| 6 | Gemini Flash answer generation | IMPLEMENTED — TESTS PENDING (committed 6ff7608; live evaluation of gemini-3.8-flash blocked by the free-tier quota and by owner decision until a paid tier) |
+| 7 | Session memory and sliding window | COMPLETED — VERIFIED (2026-12-08; 408 offline tests pass incl. 70 session and 11 flow tests, mutation-checked; 3 minimal live calls on invented text; known limitation: ordinal binding to any enumerable recent item; awaiting owner approval to start Phase 8) |
 | 8 | FastAPI integration | NOT STARTED |
 | 9 | React chatbot UI | NOT STARTED |
 | 10 | Embeddable JavaScript widget | NOT STARTED |
