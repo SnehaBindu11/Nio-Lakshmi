@@ -35,6 +35,20 @@ MESSAGES: dict[str, dict[str, str]] = {
         "Tenglish": "Kshaminchandi, ee saari nenu nammadagina samadhanam siddham cheyaledu. Dayachesi mee prashnanu inko vidhanga adagandi leda malli prayatninchandi.",
         "Hinglish": "Maaf kijiye, is baar main bharosemand jawab taiyaar nahi kar paaya. Kripya apna sawaal dusre tarike se poochein ya phir se koshish karein.",
     },
+    "quota": {
+        "English": "Sorry, I've reached my daily limit for answering questions. Please try again tomorrow.",
+        "Telugu": "క్షమించండి, ప్రశ్నలకు సమాధానం ఇచ్చే నా రోజువారీ పరిమితిని చేరుకున్నాను. దయచేసి రేపు మళ్లీ ప్రయత్నించండి.",
+        "Hindi": "क्षमा करें, प्रश्नों का उत्तर देने की मेरी दैनिक सीमा पूरी हो गई है। कृपया कल फिर से प्रयास करें।",
+        "Tenglish": "Kshaminchandi, prashnalaku samadhanam ichche naa rojuvari parimiti poorti ayyindi. Dayachesi repu malli prayatninchandi.",
+        "Hinglish": "Maaf kijiye, sawaalon ke jawab dene ki meri daily limit poori ho gayi hai. Kripya kal phir se koshish karein.",
+    },
+    "rate_limited": {
+        "English": "You're sending messages too quickly. Please wait a moment and try again.",
+        "Telugu": "మీరు సందేశాలను చాలా వేగంగా పంపుతున్నారు. దయచేసి కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి.",
+        "Hindi": "आप संदेश बहुत तेज़ी से भेज रहे हैं। कृपया थोड़ी देर रुककर फिर से प्रयास करें।",
+        "Tenglish": "Meeru sandeshalu chala veganga pamputunnaru. Dayachesi konchem aagi malli prayatninchandi.",
+        "Hinglish": "Aap messages bahut tezi se bhej rahe hain. Kripya thodi der ruk kar phir se koshish karein.",
+    },
     "internal": {
         "English": "Sorry, something went wrong on our side. Please try again.",
         "Telugu": "క్షమించండి, మా వైపు ఏదో తప్పు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.",
@@ -43,6 +57,29 @@ MESSAGES: dict[str, dict[str, str]] = {
         "Hinglish": "Maaf kijiye, hamari taraf se kuch gadbad ho gayi. Kripya phir se koshish karein.",
     },
 }
+
+
+def too_long_message(limit: int, language: str = "English") -> str:
+    """Friendly text for an over-long message; the limit is the only number in it."""
+    texts = {
+        "English": f"Your message is too long. Please keep it under {limit} characters.",
+        "Telugu": f"మీ సందేశం చాలా పొడవుగా ఉంది. దయచేసి దానిని {limit} అక్షరాల లోపు ఉంచండి.",
+        "Hindi": f"आपका संदेश बहुत लंबा है। कृपया इसे {limit} अक्षरों से कम रखें।",
+        "Tenglish": f"Mee sandesham chala podavuga undi. Dayachesi daanini {limit} aksharala lopu unchandi.",
+        "Hinglish": f"Aapka message bahut lamba hai. Kripya ise {limit} characters se kam rakhein.",
+    }
+    return texts.get(language, texts["English"])
+
+
+def invalid_request_message(language: str = "English") -> str:
+    texts = {
+        "English": "Sorry, I couldn't read that request. Please check your message and try again.",
+        "Telugu": "క్షమించండి, ఆ అభ్యర్థనను నేను చదవలేకపోయాను. దయచేసి మీ సందేశాన్ని పరిశీలించి మళ్లీ ప్రయత్నించండి.",
+        "Hindi": "क्षमा करें, मैं वह अनुरोध पढ़ नहीं सका। कृपया अपना संदेश जाँचकर फिर से प्रयास करें।",
+        "Tenglish": "Kshaminchandi, aa abhyarthananu nenu chadavaledu. Dayachesi mee sandeshanni parisheelinchi malli prayatninchandi.",
+        "Hinglish": "Maaf kijiye, main wo request padh nahi paaya. Kripya apna message check karke phir se koshish karein.",
+    }
+    return texts.get(language, texts["English"])
 
 
 def message_for(kind: str, language: str = "English") -> str:

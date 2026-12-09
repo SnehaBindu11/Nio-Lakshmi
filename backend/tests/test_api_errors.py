@@ -126,7 +126,17 @@ def test_phase6_errors_map_to_friendly_responses():
     assert "GEMINI_PAID" not in body.model_dump_json() and "paid" not in body.message.lower()
 
 
-def test_quota_exhaustion_is_reported_as_unavailable_not_as_a_ten_second_busy_signal():
+def test_quota_exhaustion_gets_its_own_friendly_non_retryable_message():
     status, body, headers = to_error_response(LLMProviderError("quota", "x", http_status=429, provider_message="limit: 20 requests per day"))
-    assert (status, body.error_code, body.retryable) == (503, "ai_unavailable", False)
-    assert "Retry-After" not in headers and "20" not in body.message and "quota" not in body.message.lower()
+    assert (status, body.error_code, body.retryable) == (503, "ai_quota_exceeded", False)
+    assert body.message == "Sorry, I've reached my daily limit for answering questions. Please try again tomorrow."
+    assert "Retry-After" not in headers and "20" not in body.message and "free" not in body.message.lower()
+    assert to_error_response(LLMProviderError("quota", "x"), "Hindi")[1].message == MESSAGES["quota"]["Hindi"]
+
+
+def test_retrieval_failures_are_reported_as_service_unavailable():
+    from app.retrieval import IndexNotReadyError
+
+    status, body, _ = to_error_response(IndexNotReadyError("indexes missing at /secret/path"))
+    assert (status, body.error_code, body.retryable) == (503, "service_unavailable", False)
+    assert "secret" not in body.model_dump_json()

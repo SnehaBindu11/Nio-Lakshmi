@@ -10,7 +10,8 @@ def test_health_ok():
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert set(body) == {"status", "app", "version"}  # nothing else leaks
+    assert set(body) == {"status", "app", "version", "ready"}  # nothing else leaks
+    assert body["ready"] is False                              # no pipeline is loaded in this bare app
 
 
 def test_health_exposes_no_secrets(monkeypatch):

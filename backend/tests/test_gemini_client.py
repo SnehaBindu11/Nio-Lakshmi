@@ -200,7 +200,8 @@ def test_deadline_settings_defaults_and_validation():
     from app.config import Settings
 
     s = Settings()
-    assert (s.gemini_timeout_seconds, s.gemini_deadline_seconds, s.gemini_max_attempts) == (10.0, 20.0, 2)
+    assert (s.gemini_timeout_seconds, s.gemini_deadline_seconds, s.gemini_max_attempts) == (20.0, 20.0, 2)
+    assert s.gemini_timeout_seconds == s.gemini_deadline_seconds          # the deadline must be the single effective limit
     for bad in (0, -1):
         with pytest.raises(ValidationError):
             Settings(gemini_deadline_seconds=bad)

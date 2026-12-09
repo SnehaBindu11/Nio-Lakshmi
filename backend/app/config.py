@@ -13,6 +13,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
+LOCALHOST_ORIGIN = re.compile(r"^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$")
+
 # Per the official deprecations page (2026-12-08) these ids are not served as named: the provider re-routes
 # them to another model automatically. Using one would be a silent model switch.
 SILENTLY_ROUTED_MODELS = frozenset({"gemini-2.5-flash", "gemini-2.5-pro", "gemini-3.5-flash", "gemini-3.7-flash", "gemini-4-argon"})
@@ -49,7 +51,7 @@ class Settings(BaseSettings):
     # gemini-3.5-flash-lite (query understanding) and gemini-3.8-flash (answers).
     gemini_normalizer_model: str = ""
     gemini_answer_model: str = ""
-    gemini_timeout_seconds: float = Field(default=10.0, gt=0, le=120)   # per HTTP phase of one attempt
+    gemini_timeout_seconds: float = Field(default=20.0, gt=0, le=120)   # per HTTP phase of one attempt; equal to the deadline so the deadline is the one real limit
     gemini_deadline_seconds: float = Field(default=20.0, gt=0, le=300)  # hard limit for one whole call incl. retries
     # Total attempts per call, same model only. 1 = no retry. The SDK's own default is 5 requests over ~7 s
     # (verified), so the policy is set explicitly.
@@ -63,6 +65,17 @@ class Settings(BaseSettings):
     answer_max_evidence: int = Field(default=5, ge=1, le=10)
     fallback_messages_path: str = ""    # optional JSON overriding the default fallback/conflict texts
 
+    # Phase 8 (API). The relevance gate threshold is PRELIMINARY: calibrated 2026-12-09 on 52 in-scope and 32 out-of-scope
+    # English queries (scripts/calibrate_relevance.py); in-scope top-1 distance max 0.625, out-of-scope min 0.663.
+    # Re-calibrate on the native-reviewed evaluation set before relying on it.
+    relevance_max_distance: float = Field(default=0.65, gt=0, le=2)
+    rate_limit_requests: int = Field(default=20, ge=1, le=10000)        # per client address and window, chat + reset
+    rate_limit_window_seconds: float = Field(default=60.0, gt=0, le=3600)
+    max_request_bytes: int = Field(default=16384, ge=256, le=1_048_576)
+    # CORS: explicit origins only, localhost only for now (owner decision 2026-12-09). Comma-separated; no wildcards.
+    frontend_allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    log_level: str = "INFO"
+
     # Spec section 11 values (MAX_MESSAGE_LENGTH is a provisional default awaiting owner confirmation).
     max_message_length: int = Field(default=1000, ge=1, le=10000)
     max_conversation_turns: int = Field(default=10, ge=1, le=50)
@@ -70,6 +83,25 @@ class Settings(BaseSettings):
     session_expiry_minutes: int = Field(default=30, ge=1, le=1440)          # idle time after which a session is deleted
     session_max_count: int = Field(default=5000, ge=1, le=1_000_000)        # memory bound; least recently active is evicted
     session_cleanup_interval_seconds: float = Field(default=60.0, gt=0, le=3600)
+
+    @field_validator("frontend_allowed_origins")
+    @classmethod
+    def _origins_are_explicit_localhost_only(cls, value: str) -> str:
+        for origin in (o.strip() for o in value.split(",") if o.strip()):
+            if not LOCALHOST_ORIGIN.fullmatch(origin):
+                raise ValueError(
+                    f"Origin '{origin}' is not allowed. Only explicit localhost origins such as http://localhost:5173 are "
+                    "permitted for now (no wildcards, no other hosts). Changing this needs the owner's approval."
+                )
+        return value
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return list(dict.fromkeys(o.strip() for o in self.frontend_allowed_origins.split(",") if o.strip()))
+
+    @property
+    def docs_enabled(self) -> bool:
+        return self.environment.lower() == "development"
 
     @field_validator("gemini_normalizer_model", "gemini_answer_model")
     @classmethod

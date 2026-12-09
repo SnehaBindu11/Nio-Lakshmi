@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from app.api import health
+from app.api import chat, health
 
-# Top-level router. Chat and session routes (/api/v1/...) are added in Phase 8.
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(chat.router)

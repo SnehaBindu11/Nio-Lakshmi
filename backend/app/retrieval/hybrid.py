@@ -28,6 +28,7 @@ class HybridRetriever:
                 "and embedding model. Run the FAQ ingestion command."
             )
         self._store, self._bm25, self._embedder = store, bm25, embedder
+        self.fingerprint = bm25.fingerprint  # content hash both indexes were built from
         self.rrf_k, self.top_k = rrf_k, top_k
 
     def retrieve(self, normalized_query: str) -> HybridResult:
