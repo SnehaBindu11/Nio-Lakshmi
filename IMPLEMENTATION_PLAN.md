@@ -962,7 +962,7 @@ Known limitations are documented.
 
 The user has received the integration instructions.
 
-Status: IN PROGRESS (backend Dockerfile built and run; tests A-G and deployment pending owner inputs)
+Status: IN PROGRESS (Dockerfile verified; tests A-G run and reported in docs/TEST_REPORT.md; answer-model groups NOT VERIFIED; AWS deployment and production origins pending owner decisions)
 
 ---
 

@@ -459,17 +459,23 @@ def test_error_responses_carry_cors_headers_too(retriever):
     assert big.status_code == 413 and big.headers["access-control-allow-origin"] == ALLOWED
 
 
-@pytest.mark.parametrize("value", ["*", "https://example.com", "http://example.com:5173", "http://localhost:5173/", "http://localhost:5173/path",
+@pytest.mark.parametrize("value", ["*", "http://example.com", "http://example.com:5173", "https://*.example.com", "https://example.com/", "https://example.com/path",
+                                   "https://example.com?x=1", "https://user:pw@example.com", "https://203.0.113.7", "https://203.0.113.7:8443", "https://[::1]", "https://localhost",
+                                   "https://EXAMPLE.com", "https://example", "https://-bad.example.com", "https://exa mple.com", "https://example.com:", "https://example.com:abc",
+                                   "https://example.com,*", "ftp://example.com", "//example.com", "https://.example.com", "https://example..com",
+                                   "https://http://example.com", "https://example.com.", "http://localhost:5173/", "http://localhost:5173/path",
                                    "localhost:5173", "http://localhost:5173,*", "http://*.localhost:5173", "http://localhost.evil.com", "ftp://localhost"])
-def test_settings_reject_wildcards_and_non_localhost_origins(value):
+def test_settings_reject_wildcards_paths_ip_addresses_and_plain_http_for_real_hosts(value):
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
         Settings(frontend_allowed_origins=value)
 
 
-@pytest.mark.parametrize("value", ["http://localhost:5173", "http://127.0.0.1:3000", "http://[::1]:5173", "http://localhost", "http://localhost:5173, http://127.0.0.1:5173"])
-def test_settings_accept_explicit_localhost_origins(value):
+@pytest.mark.parametrize("value", ["http://localhost:5173", "http://127.0.0.1:3000", "http://[::1]:5173", "http://localhost", "http://localhost:5173, http://127.0.0.1:5173",
+                                   "https://example.com", "https://www.example.com", "https://shop.example.co.in:8443", "https://example.com, http://localhost:5173",
+                                   "https://xn--e1afmkfd.xn--p1ai"])
+def test_settings_accept_exact_https_origins_and_http_localhost(value):
     assert Settings(frontend_allowed_origins=value).allowed_origins
 
 
@@ -634,3 +640,13 @@ def test_small_talk_starts_or_continues_sessions_like_any_message_and_counts_aga
     assert r.chat("hi", sid).json()["session_id"] == sid
     assert r.chat("hello", sid).status_code == 429
     assert Rig(retriever).chat("hello", "A" * 32).json()["session_expired"] is True
+
+
+def test_a_configured_https_origin_gets_exact_cors_headers_and_others_do_not(retriever):
+    r = Rig(retriever, frontend_allowed_origins="https://www.example.com, http://localhost:5173")
+    ok = r.client.post("/api/v1/chat", json={"message": FORGOT}, headers={"Origin": "https://www.example.com"})
+    assert ok.headers["access-control-allow-origin"] == "https://www.example.com"
+    for other in ["https://example.com", "http://www.example.com", "https://www.example.com.evil.io", "https://evil.example"]:
+        bad = r.client.post("/api/v1/chat", json={"message": FORGOT}, headers={"Origin": other})
+        assert "access-control-allow-origin" not in bad.headers
+        assert "access-control-allow-origin" not in r.client.options("/api/v1/chat", headers={"Origin": other, "Access-Control-Request-Method": "POST"}).headers

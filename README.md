@@ -151,7 +151,7 @@ Embed on any page:
 **Hosting (S3 + CloudFront, not yet provisioned or deployed):** upload `widget.js` to a private S3 bucket behind CloudFront (HTTPS). Use a versioned file name (e.g. `widget.1.0.0.js`) with `Cache-Control: public, max-age=31536000, immutable`, or a short cache on an unversioned name. The backend needs its own HTTPS URL for `data-api-url`.
 
 **Known limits:**
-- **CORS:** the backend currently accepts only localhost origins (owner decision). Embedding on a real website needs that website's origin allowed: a deliberate code/config change that needs owner approval.
+- **CORS:** `FRONTEND_ALLOWED_ORIGINS` (comma-separated, exact matches) accepts `https://<domain>[:port]` for real websites and `http://` only for localhost. Wildcards, paths, credentials, IP addresses and plain-http real hosts are rejected at startup. `www.example.com` and `example.com` are different origins: list each. The production origins are not decided yet, so the default stays localhost-only.
 - A host rule that puts `transform`, `filter` or `clip-path` on `<html>`/`<body>` themselves breaks every fixed-position element (and the host's own page); no widget can defend against that. The widget element itself is protected from rules targeting it.
 - Strict host CSP: constructable stylesheets are used, with a `<style>` fallback that a CSP without `style-src 'unsafe-inline'` would block; the script and API hosts must also be allowed (`script-src`, `connect-src`).
 - A host page that overflows horizontally on a phone widens the layout viewport, and the full-screen mobile chat then matches that wider viewport (any fixed element does); that is a host layout bug.

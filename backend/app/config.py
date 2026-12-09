@@ -13,7 +13,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
-LOCALHOST_ORIGIN = re.compile(r"^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$")
+LOCALHOST_ORIGIN = re.compile(r"^http://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$")
+# Production origins: https only, a real DNS name (lowercase, at least two labels, last label not numeric so no IPv4 literals),
+# optional port, nothing else (no path, query, credentials or wildcard).
+_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+HTTPS_ORIGIN = re.compile(rf"^https://(?:{_LABEL}\.)+(?!\d+(?::|$)){_LABEL}(?::\d{{1,5}})?$")
 
 # Per the official deprecations page (2026-12-08) these ids are not served as named: the provider re-routes
 # them to another model automatically. Using one would be a silent model switch.
@@ -72,7 +76,8 @@ class Settings(BaseSettings):
     rate_limit_requests: int = Field(default=20, ge=1, le=10000)        # per client address and window, chat + reset
     rate_limit_window_seconds: float = Field(default=60.0, gt=0, le=3600)
     max_request_bytes: int = Field(default=16384, ge=256, le=1_048_576)
-    # CORS: explicit origins only, localhost only for now (owner decision 2026-12-09). Comma-separated; no wildcards.
+    # CORS: explicit origins only. Comma-separated; no wildcards. https://<dns-name>[:port] for real websites; http only for localhost
+    # (owner decision 2026-12-09, relaxed from localhost-only after the owner approved exact https origins).
     frontend_allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     log_level: str = "INFO"
 
@@ -86,12 +91,12 @@ class Settings(BaseSettings):
 
     @field_validator("frontend_allowed_origins")
     @classmethod
-    def _origins_are_explicit_localhost_only(cls, value: str) -> str:
+    def _origins_are_exact_and_safe(cls, value: str) -> str:
         for origin in (o.strip() for o in value.split(",") if o.strip()):
-            if not LOCALHOST_ORIGIN.fullmatch(origin):
+            if not (LOCALHOST_ORIGIN.fullmatch(origin) or HTTPS_ORIGIN.fullmatch(origin)):
                 raise ValueError(
-                    f"Origin '{origin}' is not allowed. Only explicit localhost origins such as http://localhost:5173 are "
-                    "permitted for now (no wildcards, no other hosts). Changing this needs the owner's approval."
+                    f"Origin '{origin}' is not allowed. Use an exact https://<domain>[:port] origin (no wildcard, path, credentials or IP "
+                    "address), or http://localhost[:port] for local development."
                 )
         return value
 
