@@ -962,7 +962,7 @@ Known limitations are documented.
 
 The user has received the integration instructions.
 
-Status: NOT STARTED
+Status: IN PROGRESS (backend Dockerfile built and run; tests A-G and deployment pending owner inputs)
 
 ---
 
