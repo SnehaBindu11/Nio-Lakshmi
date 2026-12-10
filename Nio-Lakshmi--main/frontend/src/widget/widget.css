@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Default theme (indigo); data-color overrides these on .nio-root. */
+:host {
+  --nio-brand: 67 56 202;
+  --nio-brand-dark: 55 48 163;
+  --nio-brand-hover: 79 70 229;
+  --nio-brand-light: 224 231 255;
+  --nio-brand-ring: 165 180 252;
+}
+
+/* The wrapper inside the shadow root. `all: initial` cuts every INHERITED host property (font, colour, letter-spacing,
+   text-transform, line-height, text-shadow, direction, cursor, ...) at the boundary; the values the widget needs are then
+   set explicitly. Custom properties are not affected by `all`, so the theme variables are defined here as well. */
+.nio-root {
+  all: initial;
+  display: block;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #0f172a;
+  direction: ltr;
+  text-align: left;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+  text-indent: 0;
+  white-space: normal;
+  cursor: auto;
+  visibility: visible;
+  -webkit-text-size-adjust: 100%;
+  --nio-brand: 67 56 202;
+  --nio-brand-dark: 55 48 163;
+  --nio-brand-hover: 79 70 229;
+  --nio-brand-light: 224 231 255;
+  --nio-brand-ring: 165 180 252;
+}
