@@ -1,0 +1,409 @@
+{
+  "schema_version": 1,
+  "source_file": "faq.xlsx",
+  "source_sha256": "58ed7c042db4de4036397f2b8248332afae0d272e72f5c606b10c6d82f69f278",
+  "ingested_at": "2026-12-09T13:26:28+00:00",
+  "record_count": 80,
+  "records": [
+    {
+      "faq_id": "FAQ001",
+      "query": "What types of loans can I offer to my customers?",
+      "answer": "We offer Personal Loans, Business Loans, Home Loans, Loan Against Property (LAP), Vehicle Loans, Other loan products available on the platform."
+    },
+    {
+      "faq_id": "FAQ002",
+      "query": "What should I do if a customer is looking for a loan?",
+      "answer": "Collect the customer's basic requirements, such as loan amount, monthly income, employment type and preferred loan category. Then submit the customer's details through the NioLoans platform, following the required consent and documentation process."
+    },
+    {
+      "faq_id": "FAQ003",
+      "query": "Can I refer salaried and self-employed customers?",
+      "answer": "Yes. You can refer both salaried and self-employed customers, subject to the eligibility criteria of the respective lender."
+    },
+    {
+      "faq_id": "FAQ004",
+      "query": "What documents are generally required from customers?",
+      "answer": "Depending on the loan category and lender, documents may include: PAN Card, Aadhar Card, Bank Statements, Salary Slips, Bussiness Proof, ITR, Other lender-specific documents"
+    },
+    {
+      "faq_id": "FAQ005",
+      "query": "Who is responsible for loan approval?",
+      "answer": "The respective bank or NBFC evaluates the customer's profile and makes the final decision. NioLoans facilitates the process but cannot guarantee loan approval."
+    },
+    {
+      "faq_id": "FAQ006",
+      "query": "How does the loan processing work?",
+      "answer": "The general process is: Customer requirement collection, Customer eligibility assessment, File login through the platform, Document submission, Bank/NBFC verification, Loan approval or rejection, Disbursement, subject to lender approval."
+    },
+    {
+      "faq_id": "FAQ007",
+      "query": "How can I track my customer's loan application?",
+      "answer": "You can track the application through the NioLoans platform, subject to the tracking features and access provided to you."
+    },
+    {
+      "faq_id": "FAQ008",
+      "query": "How much time does loan approval take?",
+      "answer": "Processing time depends on the lender, customer profile, document verification and loan category. There is no fixed approval timeline for every application."
+    },
+    {
+      "faq_id": "FAQ009",
+      "query": "What happens if my customer's loan gets rejected?",
+      "answer": "You can check the rejection reason, where available, and explore other suitable lender options if the customer's profile permits."
+    },
+    {
+      "faq_id": "FAQ010",
+      "query": "Can I submit multiple customers' applications?",
+      "answer": "Yes. You can refer multiple customers and submit eligible applications through the platform, following the applicable process."
+    },
+    {
+      "faq_id": "FAQ011",
+      "query": "How do I earn money as a Channel Partner?",
+      "answer": "You earn commission for eligible loan business processed through NioLoans, according to the applicable lender and product payout structure."
+    },
+    {
+      "faq_id": "FAQ012",
+      "query": "Is there a fixed commission for every loan?",
+      "answer": "No. Commission may vary depending on:\nLoan category\nLoan amount\nBank or NBFC\nApplicable payout terms."
+    },
+    {
+      "faq_id": "FAQ013",
+      "query": "When will I receive my commission?",
+      "answer": "Commission is paid according to the applicable payout cycle and after the relevant disbursement and verification conditions are fulfilled. Confirm the exact payout timeline with your NioLoans team."
+    },
+    {
+      "faq_id": "FAQ014",
+      "query": "How will I know my commission amount?",
+      "answer": "The commission and payout details are shared through the registration documents and applicable payout communication. You can also contact your assigned support team for clarification."
+    },
+    {
+      "faq_id": "FAQ015",
+      "query": "Can I earn additional income by referring more customers?",
+      "answer": "Yes. Referring more eligible customers can create more business opportunities and potentially increase your commission earnings. However, income is not guaranteed."
+    },
+    {
+      "faq_id": "FAQ016",
+      "query": "Why are you charging ₹389 for CP registration?",
+      "answer": "The ₹389 is a one-time registration/documentation charge towards the stamped registration documents and associated documentation process. It is not a loan processing fee."
+    },
+    {
+      "faq_id": "FAQ017",
+      "query": "Is this registration fee refundable?",
+      "answer": "The refund policy should be confirmed from the official NioLoans registration terms before payment. Do not promise a refund unless it is covered by the policy."
+    },
+    {
+      "faq_id": "FAQ018",
+      "query": "Do I need to pay any additional amount for every customer loan file?",
+      "answer": "As per the registration process explained, there is no separate NioLoans loan-processing charge for each customer file login. Any applicable lender or third-party charges should be disclosed separately."
+    },
+    {
+      "faq_id": "FAQ019",
+      "query": "What if I don't want to pay the registration amount immediately?",
+      "answer": "As per the alternative registration option explained by your team, eligible CPs can register without upfront payment, with the applicable fee adjusted from their first commission. Confirm the current availability and terms before offering this option."
+    },
+    {
+      "faq_id": "FAQ020",
+      "query": "What will I receive after registration?",
+      "answer": "As per the registration package explained:\nDSA/Channel Partner code.\nStamped registration documents.\nWelcome kit through free courier.\nT-shirt.\nVisiting cards.\nDiary and calendar.\nDigital and manual documentation containing applicable payout details."
+    },
+    {
+      "faq_id": "FAQ021",
+      "query": "What are the advantages of joining NioLoans?",
+      "answer": "Access to a loan distribution platform.\nMultiple loan product opportunities.\nOpportunity to earn commission.\nAbility to work independently.\nOpportunity to develop your own customer network.\nPlatform-based customer file login.\nTraining and business guidance.\nWelcome kit as per the registration package."
+    },
+    {
+      "faq_id": "FAQ022",
+      "query": "Do I need banking experience to become a CP?",
+      "answer": "Banking experience can be helpful, but interested individuals can explore the opportunity without previous banking experience, subject to registration requirements."
+    },
+    {
+      "faq_id": "FAQ023",
+      "query": "Can I work part-time?",
+      "answer": "You can explore CP business alongside your existing profession, subject to the platform's terms and business requirements."
+    },
+    {
+      "faq_id": "FAQ024",
+      "query": "Will NioLoans provide customers to me?",
+      "answer": "Your primary business opportunity is to generate and refer customers through your own network. Any additional lead support should be confirmed with the NioLoans team."
+    },
+    {
+      "faq_id": "FAQ025",
+      "query": "Will I receive training after registration?",
+      "answer": "Yes. As per the process explained by your team, Friday training sessions are conducted to help CPs understand the website, platform and file login process. Confirm the latest training schedule."
+    },
+    {
+      "faq_id": "FAQ026",
+      "query": "Whom should I contact if I have a customer query?",
+      "answer": "You can contact your assigned Channel Partner Manager or the designated NioLoans support team."
+    },
+    {
+      "faq_id": "FAQ027",
+      "query": "Whom should I contact if my customer's file is delayed?",
+      "answer": "Contact the concerned processing team or your assigned manager with the application reference number."
+    },
+    {
+      "faq_id": "FAQ028",
+      "query": "What if I have a technical issue with the platform?",
+      "answer": "Raise the issue with the designated technical support team or your assigned manager."
+    },
+    {
+      "faq_id": "FAQ029",
+      "query": "Whom should I contact regarding commission or payout issues?",
+      "answer": "Contact the accounts or payout support team through the official NioLoans communication channel."
+    },
+    {
+      "faq_id": "FAQ030",
+      "query": "What if I have a complaint or unresolved issue?",
+      "answer": "Escalate it to your reporting manager or the designated grievance/support team and request a reference number for follow-up."
+    },
+    {
+      "faq_id": "FAQ031",
+      "query": "What products do we offer?",
+      "answer": "All retail loans and MSME products, sourced from leading banks and NBFCs through one platform."
+    },
+    {
+      "faq_id": "FAQ032",
+      "query": "What are the Rates of Interest (ROI) for each product?",
+      "answer": "Refer to the CP guidebook."
+    },
+    {
+      "faq_id": "FAQ033",
+      "query": "Who are our lenders?",
+      "answer": "We have over 30 banks and NBFCs. Please refer to the CP guidebook for more information."
+    },
+    {
+      "faq_id": "FAQ034",
+      "query": "What documents are required for each type of loan?",
+      "answer": "Refer to the CP guidebook."
+    },
+    {
+      "faq_id": "FAQ035",
+      "query": "What is the Channel Partner (CP) payout?",
+      "answer": "The commission the CP receives after the disbursement of the loan."
+    },
+    {
+      "faq_id": "FAQ036",
+      "query": "Can we take leads from other states?",
+      "answer": "We offer services Pan India."
+    },
+    {
+      "faq_id": "FAQ037",
+      "query": "What is the loan range for each product?",
+      "answer": "Varies. Refer to the CP guidebook."
+    },
+    {
+      "faq_id": "FAQ038",
+      "query": "What is the required CIBIL score?",
+      "answer": "We don't accept a CIBIL score less than 700."
+    },
+    {
+      "faq_id": "FAQ039",
+      "query": "How long does it take to disburse the loan amount for each product?",
+      "answer": "Varies based on customer information. Please contact us for further information."
+    },
+    {
+      "faq_id": "FAQ040",
+      "query": "Why should we bring leads to NioLoans?",
+      "answer": "NioLoans helps you grow your loan distribution business by giving you access to multiple banks and NBFCs through one platform. You get product training, documentation guidance, application support and lender coordination, so you can focus on building your customer network and sourcing more business. You can work remotely, serve customers across different loan categories and build a long-term business of your own."
+    },
+    {
+      "faq_id": "FAQ041",
+      "query": "What is the process after we submit leads to the company? How is the loan processed?",
+      "answer": "Ask the sales team."
+    },
+    {
+      "faq_id": "FAQ042",
+      "query": "How will the loan amount be credited?",
+      "answer": "Ask the sales team."
+    },
+    {
+      "faq_id": "FAQ043",
+      "query": "What is NioLoans? Is it a bank?",
+      "answer": "NioLoans is a loan aggregator platform."
+    },
+    {
+      "faq_id": "FAQ044",
+      "query": "Does NioLoans give loans directly?",
+      "answer": "No. We tie up with banks and NBFCs to provide the best loans for our customers."
+    },
+    {
+      "faq_id": "FAQ045",
+      "query": "Will you provide your lender details?",
+      "answer": "Yes. We will provide all details regarding lenders, documentation and other requirements. We also have a CP training session every week regarding this."
+    },
+    {
+      "faq_id": "FAQ046",
+      "query": "How many written-off settlements will be considered?",
+      "answer": "Varies lender-wise."
+    },
+    {
+      "faq_id": "FAQ047",
+      "query": "What is the Sub-CP commission structure?",
+      "answer": "Ask the sales team."
+    },
+    {
+      "faq_id": "FAQ048",
+      "query": "How many enquiries are permitted in the last 1/3/6/12 months?",
+      "answer": "Varies lender-wise."
+    },
+    {
+      "faq_id": "FAQ049",
+      "query": "What are the negative profiles?",
+      "answer": "Negative profiles are job roles or services provided by the customer that banks usually don't provide loans to."
+    },
+    {
+      "faq_id": "FAQ050",
+      "query": "Are employees with a career gap eligible for a loan?",
+      "answer": "Depends on the loan type and the lender."
+    },
+    {
+      "faq_id": "FAQ051",
+      "query": "How many months of employment track record are required for a Personal Loan?",
+      "answer": "6 months of salary slips (confirm with the sales team)."
+    },
+    {
+      "faq_id": "FAQ052",
+      "query": "How is FOIR calculated?",
+      "answer": "FOIR = (Total monthly obligations / Net monthly income) x 100"
+    },
+    {
+      "faq_id": "FAQ053",
+      "query": "Can a pension profile be considered?",
+      "answer": "Confirm with the sales team."
+    },
+    {
+      "faq_id": "FAQ054",
+      "query": "If there is no employment track record and only a pension profile, will a loan be considered?",
+      "answer": "Confirm with the sales team."
+    },
+    {
+      "faq_id": "FAQ055",
+      "query": "How many EMI bounces will be considered in the last 3/6/12 months?",
+      "answer": "Varies (check with the sales team)."
+    },
+    {
+      "faq_id": "FAQ056",
+      "query": "Is an OD bank statement considered for a Business Loan?",
+      "answer": "Confirm with the sales team."
+    },
+    {
+      "faq_id": "FAQ057",
+      "query": "What is vintage, and what type of vintage do we need?",
+      "answer": "A business vintage refers to how long a business has been functioning."
+    },
+    {
+      "faq_id": "FAQ058",
+      "query": "Is there a cooling-off period before a rejected customer can apply to the same bank again?",
+      "answer": "Confirm with the sales team."
+    },
+    {
+      "faq_id": "FAQ059",
+      "query": "Will the bank consider another sanctioned/disbursed loan in the current month? If not, what is the alternative?",
+      "answer": "Confirm with the sales team."
+    },
+    {
+      "faq_id": "FAQ060",
+      "query": "Is it mandatory to complete the LMS course?",
+      "answer": "It is mandatory for a Channel Partner to complete the LMS content before logging in a case."
+    },
+    {
+      "faq_id": "FAQ061",
+      "query": "Are bonuses and cash salary considered?",
+      "answer": "No."
+    },
+    {
+      "faq_id": "FAQ062",
+      "query": "Are multiple enquiries made on the same day treated as one or separate enquiries?",
+      "answer": "Check with the sales team."
+    },
+    {
+      "faq_id": "FAQ063",
+      "query": "Can a business profile be considered for a Personal Loan (PL)?",
+      "answer": "Check with the sales team."
+    },
+    {
+      "faq_id": "FAQ064",
+      "query": "If a loan will be closed in under one year, will the customer be considered for a new loan?",
+      "answer": "Check with the sales team."
+    },
+    {
+      "faq_id": "FAQ065",
+      "query": "Which types of locations are considered positive/negative pincodes?",
+      "answer": "Each lender has its own list of serviceable and non-serviceable pincodes."
+    },
+    {
+      "faq_id": "FAQ066",
+      "query": "If either the current address or the DHP is in a positive pincode, will it be considered?",
+      "answer": "Yes."
+    },
+    {
+      "faq_id": "FAQ067",
+      "query": "What age is considered for giving a loan? If the applicant is above 60, what tenure will they get?",
+      "answer": "Lender and customer specific."
+    },
+    {
+      "faq_id": "FAQ068",
+      "query": "What documents are required for Business Loans?",
+      "answer": "Refer to the CP guidebook."
+    },
+    {
+      "faq_id": "FAQ069",
+      "query": "What are the minimum and maximum amounts that can be given for a loan?",
+      "answer": "Varies lender-wise and product-wise (please check with the sales team)."
+    },
+    {
+      "faq_id": "FAQ070",
+      "query": "What turnover is required for a company to get a Business Loan?",
+      "answer": "Please check with the sales team."
+    },
+    {
+      "faq_id": "FAQ071",
+      "query": "What is the minimum Average Bank Balance (ABB) requirement for a Business Loan (BL)?",
+      "answer": "Varies based on lenders. Please check with the sales team."
+    },
+    {
+      "faq_id": "FAQ072",
+      "query": "How many years of GST returns are required?",
+      "answer": "Please check with the sales team."
+    },
+    {
+      "faq_id": "FAQ073",
+      "query": "How many DPDs will be considered in the last 1/2 years?",
+      "answer": "Please check with the sales team."
+    },
+    {
+      "faq_id": "FAQ074",
+      "query": "Can we do a balance transfer and top-up on a Personal Loan that we disbursed?",
+      "answer": "Depends on the lender (please contact the sales team)."
+    },
+    {
+      "faq_id": "FAQ075",
+      "query": "Why can't a business profile get a Personal Loan?",
+      "answer": "Confirm with the sales team."
+    },
+    {
+      "faq_id": "FAQ076",
+      "query": "What is a Channel Partner (CP)?",
+      "answer": "Channel Partners are DSAs that help us get customers who need loans."
+    },
+    {
+      "faq_id": "FAQ077",
+      "query": "What is a Due Diligence form?",
+      "answer": "A Due Diligence Form (DDF) is a structured verification checklist used by Channel Partners to capture, verify and assess borrower eligibility before loan processing begins. It needs to be filled by the Channel Partner before logging in the case."
+    },
+    {
+      "faq_id": "FAQ078",
+      "query": "What is a CIBIL score, why is it important, and how is it calculated?",
+      "answer": "A CIBIL Score is a three-digit number ranging from 300 to 900 that represents an individual's creditworthiness. It is calculated by TransUnion CIBIL based on a person's credit history and repayment behaviour."
+    },
+    {
+      "faq_id": "FAQ079",
+      "query": "What is a Personal Loan (PL), and who is eligible for it?",
+      "answer": "A Personal Loan (PL) is an unsecured loan offered by banks and NBFCs to individuals for personal financial needs, such as medical expenses, travel, weddings, education, home renovations or debt consolidation."
+    },
+    {
+      "faq_id": "FAQ080",
+      "query": "What is a Corporate CP?",
+      "answer": "A Channel Partner working under an organisation (confirm with the telecalling team)."
+    }
+  ]
+}
