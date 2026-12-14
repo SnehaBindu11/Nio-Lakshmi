@@ -2,12 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatReply, errorBody, json, mockFetch, sentBodies } from "../test/helpers";
+import { configure } from "../config";
 import NioLakshmiChat from "./NioLakshmiChat";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const launcher = () => screen.getByTestId("launcher");
-const dialog = () => screen.queryByRole("dialog", { name: "Nio Lakshmi chat" });
+const dialog = () => screen.queryByRole("dialog", { name: "NioLakshmi chat" });
 const box = () => screen.getByLabelText("Your message") as HTMLTextAreaElement;
 const sendButton = () => screen.getByRole("button", { name: "Send" });
 
@@ -24,8 +25,9 @@ describe("launcher and window", () => {
     expect(dialog()).toBeNull();
     await userEvent.click(launcher());
     expect(dialog()).toBeInTheDocument();
-    expect(screen.getByTestId("assistant-message")).toHaveTextContent("I'm Nio Lakshmi");
-    expect(screen.getByTestId("assistant-message")).toHaveTextContent("తెలుగు");
+    expect(screen.getByTestId("welcome-greeting")).toHaveTextContent("I'm NioLakshmi");
+    expect(screen.getByTestId("welcome")).toHaveTextContent("తెలుగు");
+    expect(screen.queryByTestId("assistant-message")).toBeNull();          // the welcome screen replaces the first bubble until the visitor writes
   });
 
   it("the close button closes the window and the launcher stays", async () => {
@@ -66,7 +68,7 @@ describe("launcher and window", () => {
   it("has the expected accessible structure", async () => {
     await open();
     expect(screen.getByRole("log", { name: "Conversation" })).toHaveAttribute("aria-live", "polite");
-    for (const name of ["Send", "Close chat", "New conversation", "Minimize the Nio Lakshmi chat"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    for (const name of ["Send", "Close chat", "New conversation", "Minimize the NioLakshmi chat"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
     expect(new Set(names).size).toBe(names.length);                                                 // no two buttons share an accessible name
     expect(screen.queryAllByRole("img")).toHaveLength(0);                                            // decorative artwork is hidden from assistive tech
@@ -131,7 +133,7 @@ describe("sending messages", () => {
     const user = await open();
     await user.type(box(), "slow one{Enter}");
     expect(await screen.findByTestId("typing")).toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Nio Lakshmi is typing" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "NioLakshmi is typing" })).toBeInTheDocument();
     await user.type(box(), "second");
     expect(sendButton()).toBeDisabled();
     await act(async () => { finish(json(chatReply({ answer: "Done." }))); });
@@ -279,8 +281,8 @@ describe("New conversation button", () => {
     await user.click(screen.getByTestId("new-conversation"));
     await waitFor(() => expect(screen.queryByText("First answer")).toBeNull());
     expect(screen.queryByText("question one")).toBeNull();
-    expect(screen.getAllByTestId("assistant-message")).toHaveLength(1);
-    expect(screen.getByTestId("assistant-message")).toHaveTextContent("I'm Nio Lakshmi");
+    expect(screen.queryAllByTestId("assistant-message")).toHaveLength(0);
+    expect(screen.getByTestId("welcome-greeting")).toHaveTextContent("I'm NioLakshmi");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await user.type(box(), "question two{Enter}");
     await screen.findByText("Second answer");
@@ -304,5 +306,98 @@ describe("New conversation button", () => {
     await user.click(screen.getByTestId("new-conversation"));
     await waitFor(() => expect(screen.queryByTestId("typing")).toBeNull());
     expect(screen.queryByText("never answered")).toBeNull();
+  });
+});
+
+
+describe("NioLoans design: mascot, welcome screen, status, animation", () => {
+  afterEach(() => { configure({ suggestions: [] }); });
+
+  it("the header shows the NioLakshmi name, the online status and the mascot (decorative)", async () => {
+    await open();
+    expect(screen.getByRole("heading", { name: "NioLakshmi" })).toBeInTheDocument();
+    expect(screen.getByTestId("status")).toHaveTextContent("Online assistant");
+    const images = screen.getByTestId("chat-window").querySelectorAll("img");
+    expect(images.length).toBeGreaterThan(0);
+    for (const img of images) { expect(img.getAttribute("alt")).toBe(""); expect(img.getAttribute("aria-hidden")).toBe("true"); expect(img.getAttribute("src")).toMatch(/^data:image\/webp;base64,/); }
+  });
+
+  it("the placeholder reads 'Type your message...'", async () => {
+    await open();
+    expect(box()).toHaveAttribute("placeholder", "Type your message...");
+  });
+
+  it("shows no suggestion buttons unless the host page configured some", async () => {
+    await open();
+    expect(screen.queryByTestId("suggestions")).toBeNull();
+  });
+
+  it("shows configured suggestions as buttons; clicking one sends it as a normal message and the welcome screen goes away", async () => {
+    configure({ suggestions: ["First suggested question", "Second one"] });
+    const fetchMock = mockFetch(json(chatReply({ answer: "An answer." })));
+    const user = await open();
+    const list = screen.getByRole("list", { name: "Suggested questions" });
+    expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["First suggested question", "Second one"]);
+    await user.click(within(list).getByRole("button", { name: "Second one" }));
+    await screen.findByText("An answer.");
+    expect(sentBodies(fetchMock)[0]).toMatchObject({ message: "Second one" });
+    expect(screen.queryByTestId("welcome")).toBeNull();
+    expect(screen.getAllByTestId("user-message")).toHaveLength(1);
+    expect(screen.getAllByTestId("assistant-message").map((el) => el.getAttribute("data-status"))).toEqual(["welcome", "answered"]);
+  });
+
+  it("suggestions are plain text (markup in them is shown as text, never run)", async () => {
+    configure({ suggestions: ["<img src=x onerror=alert(1)>"] });
+    await open();
+    expect(screen.getByRole("button", { name: "<img src=x onerror=alert(1)>" })).toBeInTheDocument();
+    expect(screen.getByTestId("welcome").querySelectorAll("img[src='x']")).toHaveLength(0);
+  });
+
+  it("the status line says so when the server cannot be reached, and recovers after a good reply", async () => {
+    mockFetch(() => Promise.reject(new TypeError("Failed to fetch")), json(chatReply({ answer: "Back again." })));
+    const user = await open();
+    await user.type(box(), "hello there{Enter}");
+    await screen.findByRole("alert");
+    expect(screen.getByTestId("status")).toHaveTextContent("Offline");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Back again.");
+    expect(screen.getByTestId("status")).toHaveTextContent("Online assistant");
+  });
+
+  it("closing plays a short exit animation before the window is removed (unless reduced motion is requested)", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    render(<NioLakshmiChat />);
+    fireEvent.click(launcher());
+    expect(dialog()).toBeInTheDocument();
+    expect(screen.getByTestId("chat-window")).toHaveAttribute("data-state", "open");
+    fireEvent.click(screen.getByTestId("close"));
+    expect(dialog()).toBeInTheDocument();
+    expect(screen.getByTestId("chat-window")).toHaveAttribute("data-state", "closing");
+    expect(launcher()).toHaveAttribute("aria-expanded", "false");
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(dialog()).toBeNull();
+    fireEvent.click(launcher());                                      // reopening works, and re-opening while closing cancels the removal
+    fireEvent.click(screen.getByTestId("close"));
+    fireEvent.click(launcher());
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(dialog()).toBeInTheDocument();
+    expect(screen.getByTestId("chat-window")).toHaveAttribute("data-state", "open");
+  });
+
+  it("with 'prefers-reduced-motion' the window is removed immediately", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    render(<NioLakshmiChat />);
+    fireEvent.click(launcher());
+    fireEvent.click(screen.getByTestId("close"));
+    expect(dialog()).toBeNull();
+  });
+
+  it("the launcher bobs only while the chat is closed", async () => {
+    const user = userEvent.setup();
+    render(<NioLakshmiChat />);
+    expect(launcher().className).toContain("animate-nio-bob");
+    await user.click(launcher());
+    expect(launcher().className).not.toContain("animate-nio-bob");
   });
 });

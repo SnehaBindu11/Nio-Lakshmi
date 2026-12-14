@@ -95,6 +95,10 @@ const hostSnapshot = (page) => page.evaluate(() => {
 });
 
 const browser = await chromium.launch();
+// The launcher bobs gently (motion-safe only), which Playwright treats as "not stable" when clicking: run these checks with
+// reduced motion, which also exercises that path. Motion itself is checked separately.
+const _newContext = browser.newContext.bind(browser);
+browser.newContext = (options = {}) => _newContext({ reducedMotion: "reduce", ...options });
 try {
   // ---------- 1. Host -> widget: same widget on a clean page and an aggressively styled page ----------
   const clean = await open(browser, "clean.html"), aggr = await open(browser, "aggressive.html");
@@ -243,10 +247,32 @@ try {
   const optCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const op = await optCtx.newPage();
   await op.route("**/opt.html", (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><html><body><p>x</p><script src="${ORIGIN}/widget.js" data-api-url="${API}" data-position="bottom-left" data-color="#0b5e3c" defer></script></body></html>` }));
   await op.goto(`${ORIGIN}/opt.html`); await widgetReady(op);
-  const o = await op.evaluate(() => { const l = document.querySelector("nio-lakshmi-chat").shadowRoot.querySelector("[data-testid=launcher]"); const r = l.getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right, bg: getComputedStyle(l).backgroundColor }; });
+  await inW(op, "[data-testid=launcher]").click(); await op.waitForSelector("nio-lakshmi-chat >> [data-testid=chat-window]");
+  const o = await op.evaluate(() => { const root = document.querySelector("nio-lakshmi-chat").shadowRoot; const l = root.querySelector("[data-testid=launcher]"); const r = l.getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right, bg: getComputedStyle(root.querySelector("[data-testid=chat-window] header")).backgroundColor }; });
   check("data-position=bottom-left puts the launcher on the left", o.left < o.right, JSON.stringify(o));
-  check("data-color=#0b5e3c recolours the launcher", o.bg === "rgb(11, 94, 60)", o.bg);
+  check("data-color=#0b5e3c recolours the chat header (the launcher is the mascot picture)", o.bg === "rgb(11, 94, 60)", o.bg);
   await optCtx.close();
+
+  // ---------- 4b. Motion: animated by default, still when the visitor asks for reduced motion ----------
+  for (const [motion, expectAnimated] of [["no-preference", true], ["reduce", false]]) {
+    const mc = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: motion }); const mp = await mc.newPage();
+    await mp.route("**/api/v1/**", mockApi());
+    await mp.goto(`${ORIGIN}/clean.html`); await widgetReady(mp);
+    const name = await mp.evaluate(() => getComputedStyle(document.querySelector("nio-lakshmi-chat").shadowRoot.querySelector("[data-testid=launcher]")).animationName);
+    check(`reducedMotion=${motion}: the launcher bob animation is ${expectAnimated ? "running" : "off"}`, expectAnimated ? /bob/.test(name) : name === "none", name);
+    if (expectAnimated) {
+      await mp.evaluate(() => document.querySelector("nio-lakshmi-chat").shadowRoot.querySelector("[data-testid=launcher]").click());
+      await mp.waitForSelector("nio-lakshmi-chat >> [data-testid=chat-window]");
+      const pop = await mp.evaluate(() => getComputedStyle(document.querySelector("nio-lakshmi-chat").shadowRoot.querySelector("[data-testid=chat-window]")).animationName);
+      check("the chat window opens with the pop animation", /pop/.test(pop), pop);
+      await mp.evaluate(() => document.querySelector("nio-lakshmi-chat").shadowRoot.querySelector("[data-testid=close]").click());
+      const closing = await mp.evaluate(() => document.querySelector("nio-lakshmi-chat").shadowRoot.querySelector("[data-testid=chat-window]")?.getAttribute("data-state"));
+      check("closing keeps the window for the exit animation, then removes it", closing === "closing");
+      await mp.waitForTimeout(400);
+      check("the window is gone after the exit animation", (await mp.locator("nio-lakshmi-chat >> [data-testid=chat-window]").count()) === 0);
+    }
+    await mc.close();
+  }
 
   // ---------- 5. Real backend (optional) ----------
   if (process.env.REAL_BACKEND) {

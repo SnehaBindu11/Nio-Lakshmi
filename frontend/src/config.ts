@@ -11,6 +11,8 @@ export interface RuntimeConfig {
   maxMessageLength: number;
   requestTimeoutMs: number;
   maxCooldownSeconds: number;
+  /** Optional suggested questions shown on the welcome screen (set by the host page through data-suggestions). */
+  suggestions: string[];
 }
 
 export const config: RuntimeConfig = {
@@ -22,6 +24,7 @@ export const config: RuntimeConfig = {
   requestTimeoutMs: positiveInt(env.VITE_REQUEST_TIMEOUT_MS, 30_000),
   /** Longest wait shown after a rate-limit answer. */
   maxCooldownSeconds: 60,
+  suggestions: [],
 };
 
 /** Runtime override used by the embeddable widget (the backend URL comes from the script tag's data-api-url). */

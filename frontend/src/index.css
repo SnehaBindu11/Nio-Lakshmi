@@ -2,11 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Default theme (indigo). The development page uses :root, the embeddable widget uses :host / .nio-root. */
+/* Default theme (NioLoans navy + orange). The development page uses :root, the embeddable widget uses :host / .nio-root. */
 :root, :host {
-  --nio-brand: 67 56 202;
-  --nio-brand-dark: 55 48 163;
-  --nio-brand-hover: 79 70 229;
-  --nio-brand-light: 224 231 255;
-  --nio-brand-ring: 165 180 252;
+  --nio-brand: 20 41 98;
+  --nio-brand-dark: 10 24 66;
+  --nio-brand-hover: 32 58 130;
+  --nio-brand-light: 226 232 247;
+  --nio-brand-ring: 140 158 214;
+  --nio-accent: 242 101 34;
+  --nio-accent-dark: 200 78 12;
+  --nio-accent-light: 255 237 225;
 }

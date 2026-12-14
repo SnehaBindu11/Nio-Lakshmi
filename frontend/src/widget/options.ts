@@ -4,6 +4,8 @@ import { contrastWithWhite } from "./brand";
 export const TAG = "nio-lakshmi-chat";
 export const DEFAULT_Z_INDEX = 2_147_483_000;
 const MIN_CONTRAST = 4.5; // WCAG AA for the white text on the brand colour
+export const MAX_SUGGESTIONS = 4;
+export const MAX_SUGGESTION_LENGTH = 120;
 
 export interface WidgetOptions {
   /** Backend base URL from data-api-url: origin + optional path prefix, no trailing slash. */
@@ -12,6 +14,8 @@ export interface WidgetOptions {
   /** Brand colour as #rgb / #rrggbb, or null for the default theme. */
   color: string | null;
   zIndex: number;
+  /** Suggested questions for the welcome screen (data-suggestions, separated by |), at most MAX_SUGGESTIONS. */
+  suggestions: string[];
 }
 
 export type ParseResult =
@@ -27,6 +31,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
  *   data-position  optional  bottom-right (default) | bottom-left
  *   data-color     optional  #rgb or #rrggbb brand colour (needs enough contrast with white text)
  *   data-z-index   optional  stacking order of the widget (default 2147483000)
+ *   data-suggestions optional  up to 4 suggested questions for the welcome screen, separated by | (plain text only)
  */
 export function parseOptions(read: (name: string) => string | null, pageProtocol: string = "https:"): ParseResult {
   const warnings: string[] = [];
@@ -73,5 +78,18 @@ export function parseOptions(read: (name: string) => string | null, pageProtocol
     else warnings.push(`data-z-index "${rawZ}" is not a whole number between 1 and 2147483647; using the default`);
   }
 
-  return { ok: true, options: { apiUrl, side, color, zIndex }, warnings };
+  const suggestions: string[] = [];
+  const rawSuggestions = read("data-suggestions");
+  if (rawSuggestions !== null) {
+    for (const item of rawSuggestions.split("|").map((s) => s.trim()).filter(Boolean)) {
+      if (item.length > MAX_SUGGESTION_LENGTH) warnings.push(`a data-suggestions entry is longer than ${MAX_SUGGESTION_LENGTH} characters and was ignored`);
+      else if (!suggestions.includes(item)) suggestions.push(item);
+    }
+    if (suggestions.length > MAX_SUGGESTIONS) {
+      warnings.push(`data-suggestions: only the first ${MAX_SUGGESTIONS} entries are used`);
+      suggestions.length = MAX_SUGGESTIONS;
+    }
+  }
+
+  return { ok: true, options: { apiUrl, side, color, zIndex, suggestions }, warnings };
 }

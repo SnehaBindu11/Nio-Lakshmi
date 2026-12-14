@@ -42,6 +42,10 @@ async function newPage(browser, opts, route) {
 }
 
 const browser = await chromium.launch();
+// The launcher bobs gently (motion-safe only), which Playwright treats as "not stable" when clicking: run these checks with
+// reduced motion, which also exercises that path. Motion itself is checked separately.
+const _newContext = browser.newContext.bind(browser);
+browser.newContext = (options = {}) => _newContext({ reducedMotion: "reduce", ...options });
 
 // ---------------- layout on three screen sizes ----------------
 for (const [label, opts] of [
@@ -140,8 +144,8 @@ await errorScenario("rate limit", err(429, "rate_limited", "You're sending messa
   await page.getByText("answer to second question").waitFor();
   check("reload: the stored session id is reused", bodies.at(-1).body.session_id === SESSION, JSON.stringify(bodies.at(-1).body));
   await page.click("[data-testid=new-conversation]");
-  await page.waitForFunction(() => document.querySelectorAll("[data-testid=assistant-message]").length === 1);
-  check("New conversation: the conversation is cleared and the welcome message is shown", (await page.getByTestId("assistant-message").innerText()).includes("Nio Lakshmi"));
+  await page.waitForSelector("[data-testid=welcome]");
+  check("New conversation: the conversation is cleared and the welcome screen is shown", (await page.getByTestId("welcome-greeting").innerText()).includes("NioLakshmi") && (await page.locator("[data-testid=assistant-message]").count()) === 0);
   check("New conversation: the reset endpoint was called with the old session id", bodies.some((b) => b.url === "/sessions/reset" && b.body.session_id === SESSION));
   await page.fill("#nio-input", "third question"); await page.keyboard.press("Enter");
   await page.getByText("answer to third question").waitFor();

@@ -8,7 +8,7 @@ import { attachStyles, mountWidget } from "./mount";
 import { DEFAULT_Z_INDEX, TAG, parseOptions, type WidgetOptions } from "./options";
 
 const attrs = (o: Record<string, string>) => (name: string) => (name in o ? o[name] : null);
-const OPTIONS: WidgetOptions = { apiUrl: "https://api.example.com", side: "right", color: null, zIndex: DEFAULT_Z_INDEX };
+const OPTIONS: WidgetOptions = { apiUrl: "https://api.example.com", side: "right", color: null, zIndex: DEFAULT_Z_INDEX, suggestions: [] };
 const widgetHost = () => document.querySelector(TAG) as HTMLElement | null;
 
 afterEach(() => { document.querySelectorAll(TAG).forEach((el) => el.remove()); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -64,8 +64,20 @@ describe("optional visual settings", () => {
   const ok = (o: Record<string, string>) => { const r = parseOptions(attrs({ ...base, ...o })); if (!r.ok) throw new Error(r.error); return r; };
 
   it("has safe defaults", () => {
-    expect(ok({}).options).toEqual({ apiUrl: "https://api.example.com", side: "right", color: null, zIndex: DEFAULT_Z_INDEX });
+    expect(ok({}).options).toEqual({ apiUrl: "https://api.example.com", side: "right", color: null, zIndex: DEFAULT_Z_INDEX, suggestions: [] });
     expect(ok({}).warnings).toEqual([]);
+  });
+
+  it("data-suggestions: split on |, trimmed, duplicates and empties dropped, at most 4, long entries ignored with a warning", () => {
+    expect(ok({ "data-suggestions": " What is A? |What is B?|| What is A? " }).options.suggestions).toEqual(["What is A?", "What is B?"]);
+    const many = ok({ "data-suggestions": "1|2|3|4|5|6" });
+    expect(many.options.suggestions).toEqual(["1", "2", "3", "4"]);
+    expect(many.warnings.join(" ")).toMatch(/only the first 4/);
+    const long = ok({ "data-suggestions": `short|${"x".repeat(121)}` });
+    expect(long.options.suggestions).toEqual(["short"]);
+    expect(long.warnings.join(" ")).toMatch(/longer than 120/);
+    expect(ok({ "data-suggestions": "" }).options.suggestions).toEqual([]);
+    expect(ok({}).options.suggestions).toEqual([]);
   });
 
   it.each([["bottom-left", "left"], ["Bottom-Left", "left"], [" bottom-right ", "right"], ["BOTTOM-RIGHT", "right"]])("position %j", (raw, side) => {

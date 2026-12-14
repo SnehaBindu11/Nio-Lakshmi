@@ -59,7 +59,7 @@ const InputArea = forwardRef<HTMLTextAreaElement, Props>(function InputArea({ di
         type="submit"
         disabled={!canSend}
         aria-label={UI.send}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-dark disabled:cursor-not-allowed
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-dark text-white transition-colors hover:bg-accent disabled:cursor-not-allowed
                    disabled:bg-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>

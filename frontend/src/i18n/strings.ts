@@ -60,27 +60,30 @@ export const SESSION_EXPIRED_TEXT: Table = {
 
 /** Interface labels. English only for now (the widget cannot know the visitor's language before the first message). */
 export const UI = {
-  title: "Nio Lakshmi",
-  subtitle: "FAQ assistant",
-  launcherLabel: "Open the Nio Lakshmi chat",
-  minimizeLabel: "Minimize the Nio Lakshmi chat",   // the launcher while the window is open (distinct from the header's "Close chat")
+  title: "NioLakshmi",
+  subtitle: "Online assistant",
+  subtitleOffline: "Offline",
+  launcherLabel: "Open the NioLakshmi chat",
+  minimizeLabel: "Minimize the NioLakshmi chat",   // the launcher while the window is open (distinct from the header's "Close chat")
   closeLabel: "Close chat",
   newConversation: "New conversation",
   newConversationShort: "New",
   inputLabel: "Your message",
-  inputPlaceholder: "Type your question…",
+  inputPlaceholder: "Type your message...",
   send: "Send",
   retry: "Try again",
   dismiss: "Dismiss",
-  typing: "Nio Lakshmi is typing",
+  typing: "NioLakshmi is typing",
+  suggestionsLabel: "Suggested questions",
   chatRegion: "Conversation",
-  windowLabel: "Nio Lakshmi chat",
+  windowLabel: "NioLakshmi chat",
 } as const;
 
 /** Shown as the first assistant message; invites questions in all five language styles. */
-export const WELCOME_TEXT =
-  "Hello! I'm Nio Lakshmi. Ask me a question about our FAQ.\n" +
-  "మీరు తెలుగులో అడగవచ్చు · आप हिंदी में पूछ सकते हैं · Tenglish / Hinglish bhi chalega.";
+export const WELCOME_GREETING =
+  "Hello! I'm NioLakshmi. I'm here to help you explore loans, understand financial products, and find the right financial solutions for your needs. How can I help you today?";
+export const WELCOME_HINT = "మీరు తెలుగులో అడగవచ్చు · आप हिंदी में पूछ सकते हैं · Tenglish / Hinglish bhi chalega.";
+export const WELCOME_TEXT = `${WELCOME_GREETING}\n${WELCOME_HINT}`;
 
 export function format(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
